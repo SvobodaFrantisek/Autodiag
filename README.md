@@ -25,7 +25,7 @@ Samostatná desktopová aplikace postavená na **Tauri v2** (malý instalátor, 
 Vytvořte na GitHubu nový prázdný repozitář (bez README) a v této složce spusťte:
 
 ```powershell
-git remote add origin https://github.com/VASE-JMENO/autodiag.git
+git remote add origin https://github.com/SvobodaFrantisek/Autodiag.git
 git push -u origin main
 git tag v1.0.0
 git push origin v1.0.0
