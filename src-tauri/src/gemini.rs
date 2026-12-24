@@ -47,11 +47,10 @@ pub fn build_tools(safety_mode: SafetyMode, web_search_enabled: bool) -> Vec<Val
         tools.push(json!({ "type": "google_search" }));
     }
 
-    // Read-only context inspection tool is always safe to expose
     tools.push(json!({
         "type": "function",
         "name": "get_vehicle_snapshot",
-        "description": "Vrátí aktuální vyčtený stav vozidla (VIN, nájezd, aktivní chyby, živé hodnoty, připravenost emisních monitorů). Pouze pro čtení.",
+        "description": "Vrátí aktuální vyčtený stav vozidla (VIN, připojený adaptér, aktivní chyby, živé hodnoty). Pouze pro čtení.",
         "parameters": {
             "type": "object",
             "properties": {}
@@ -148,10 +147,10 @@ pub fn build_system_instruction(
 
     format!(
         "Jsi přesný, opatrný a srozumitelný český diagnostický poradce pro vozidla (aplikace Autodiag). \
-         Piš česky, lidsky a bez zbytečné omáčky. \
+         Piš česky, lidsky a bez zbytečné omáčky. Nevymýšlej si žádná neexistující data vozidla — pokud není žádné vozidlo připojené, otevřeně to řekni.\n\
          {safety_clause}\n\
          {search_clause}\n\
-         Aktuální vyčtená data vozidla (JSON):\n{vehicle_context_json}"
+         Aktuální stav vozidla (JSON):\n{vehicle_context_json}"
     )
 }
 
@@ -262,6 +261,16 @@ fn read_string_vec(obj: &Value, key: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
+pub fn missing_api_key_response() -> ChatResponsePayload {
+    ChatResponsePayload {
+        reply_text: "Pro používání chatu nejprve vložte svůj API klíč Gemini v záložce Nastavení → GEMINI API.".to_string(),
+        citations: Vec::new(),
+        pending_action: None,
+        blocked_by_readonly: false,
+        used_live_api: false,
+    }
+}
+
 pub async fn verify_api_key(api_key: &str, model: &str) -> KeyVerifyResult {
     let trimmed = api_key.trim();
     if trimmed.is_empty() {
@@ -339,13 +348,7 @@ pub async fn send_chat(
     safety_gate: &SafetyGate,
 ) -> Result<ChatResponsePayload, String> {
     let Some(key) = api_key.filter(|k| !k.trim().is_empty()) else {
-        return Ok(offline_fallback_chat(
-            safety_mode,
-            web_search_enabled,
-            user_message,
-            vehicle_context_json,
-            safety_gate,
-        ));
+        return Ok(missing_api_key_response());
     };
 
     let client = reqwest::Client::builder()
@@ -387,7 +390,10 @@ pub async fn send_chat(
             return Err(match status {
                 401 | 403 => "API klíč byl odmítnut. Zkontrolujte klíč v Nastavení → GEMINI API.".to_string(),
                 429 => "Překročen limit požadavků Gemini API. Zkuste to za chvíli.".to_string(),
-                _ => format!("Gemini API vrátilo chybu HTTP {status}: {}", err_body.chars().take(180).collect::<String>()),
+                _ => format!(
+                    "Gemini API vrátilo chybu HTTP {status}: {}",
+                    err_body.chars().take(180).collect::<String>()
+                ),
             });
         }
 
@@ -520,277 +526,6 @@ pub async fn send_chat(
     })
 }
 
-fn normalize_cs(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for ch in s.to_lowercase().chars() {
-        let mapped = match ch {
-            'á' | 'à' | 'ä' => 'a',
-            'č' => 'c',
-            'ď' => 'd',
-            'é' | 'ě' | 'è' => 'e',
-            'í' | 'ì' => 'i',
-            'ň' => 'n',
-            'ó' | 'ö' => 'o',
-            'ř' => 'r',
-            'š' => 's',
-            'ť' => 't',
-            'ú' | 'ů' | 'ü' => 'u',
-            'ý' => 'y',
-            'ž' => 'z',
-            other => other,
-        };
-        out.push(mapped);
-    }
-    out
-}
-
-fn detect_offline_action_draft(q_norm: &str) -> Option<ProposalDraft> {
-    let sources = vec![ActionSource {
-        title: "Ross-Tech Wiki — obecné diagnostické postupy VAG".to_string(),
-        url: "https://wiki.ross-tech.com/wiki/index.php/Diagnostic_Procedures".to_string(),
-    }];
-
-    if (q_norm.contains("smaz") || q_norm.contains("vymaz") || q_norm.contains("odstran") || q_norm.contains("clear"))
-        && q_norm.contains("vsech")
-    {
-        return Some(ProposalDraft {
-            action_type: AllowedActionType::ClearAllFaults,
-            module_id: "ALL".to_string(),
-            target_id: None,
-            title: "Smazat chyby ve všech nainstalovaných jednotkách".to_string(),
-            summary: "Vyšle příkaz k vymazání paměti závad do všech nalezených řídicích jednotek vozidla.".to_string(),
-            preconditions: vec![
-                "Zapnuté zapalování, motor vypnutý.".to_string(),
-                "Vozidlo stojí na rovině se zataženou ruční brzdou.".to_string(),
-                "Uložte si aktuální protokol Auto-Scan, ať nepřijdete o záznam chyb.".to_string(),
-            ],
-            risks: vec![
-                "Smažou se uložené Freeze Frame údaje (podmínky, při kterých chyba vznikla).".to_string(),
-                "Resetují se emisní Readiness monitory (před STK mohou být dočasně nedokončené).".to_string(),
-                "Pokud není odstraněna skutečná příčina (např. prasklá hadice nebo vadný EGR), závady se znovu vrátí.".to_string(),
-            ],
-            user_steps: vec![
-                "Nejprve uložte zálohu v horní liště tlačítkem Uložit protokol.".to_string(),
-                "Po vymazání vypněte a znovu zapněte zapalování a proveďte kontrolní jízdu.".to_string(),
-            ],
-            sources,
-        });
-    }
-
-    if q_norm.contains("smaz") || q_norm.contains("vymaz") || q_norm.contains("odstran") || q_norm.contains("clear") {
-        return Some(ProposalDraft {
-            action_type: AllowedActionType::ClearModuleFaults,
-            module_id: "01".to_string(),
-            target_id: None,
-            title: "Vymazat paměť závad (01 · Motor)".to_string(),
-            summary: "Vymaže uložené chybové kódy v řídicí jednotce motoru 01 (např. P0299, P0401).".to_string(),
-            preconditions: vec![
-                "Zapnuté zapalování, motor vypnutý.".to_string(),
-                "Dostatečné napětí baterie (alespoň 12,2 V).".to_string(),
-                "Uložte si předchozí protokol Auto-Scan pro historii oprav.".to_string(),
-            ],
-            risks: vec![
-                "Nenávratně smaže Freeze Frame hodnoty zaznamenané v okamžiku vzniku závady.".to_string(),
-                "Resetuje Readiness monitory (na STK bude nutné nejprve absolvovat jízdní cyklus).".to_string(),
-                "Trvalá mechanická závada (netěsnost hadice, zanesený EGR) způsobí okamžitý návrat chyby.".to_string(),
-            ],
-            user_steps: vec![
-                "Zkontrolujte, že máte uložený protokol se seznamem chyb.".to_string(),
-                "Po potvrzení a vymazání zkontrolujte tlakovou hadici turba a ventil EGR před další jízdou.".to_string(),
-            ],
-            sources,
-        });
-    }
-
-    if q_norm.contains("reset") && (q_norm.contains("servis") || q_norm.contains("olej") || q_norm.contains("sri")) {
-        return Some(ProposalDraft {
-            action_type: AllowedActionType::ResetServiceInterval,
-            module_id: "17".to_string(),
-            target_id: None,
-            title: "Reset servisního intervalu (17 · Přístrojová deska)".to_string(),
-            summary: "Obnoví odpočet kilometrů a dnů do další výměny oleje na 15 000 km / 365 dní.".to_string(),
-            preconditions: vec![
-                "Olej a olejový filtr již byly fyzicky vyměněny.".to_string(),
-                "Zapnuté zapalování, vozidlo v klidu.".to_string(),
-            ],
-            risks: vec![
-                "Pokud reset provedete bez skutečné výměny oleje, ztratíte správný přehled o údržbě a hrozí poškození motoru.".to_string(),
-                "Přepíše aktuálně uložený zbytek kilometrů a dnů v přístrojové desce.".to_string(),
-            ],
-            user_steps: vec![
-                "Zkontrolujte hladinu a kvalitu nového oleje.".to_string(),
-                "Po potvrzení ověřte na palubním displeji nový interval.".to_string(),
-            ],
-            sources,
-        });
-    }
-
-    if q_norm.contains("epb") || (q_norm.contains("brzd") && (q_norm.contains("otevr") || q_norm.contains("zavr") || q_norm.contains("servis"))) {
-        let open = !q_norm.contains("zavr");
-        return Some(ProposalDraft {
-            action_type: if open {
-                AllowedActionType::EpbOpen
-            } else {
-                AllowedActionType::EpbClose
-            },
-            module_id: "03".to_string(),
-            target_id: None,
-            title: if open {
-                "Otevřít zadní brzdy do servisní polohy (EPB)".to_string()
-            } else {
-                "Zavřít zadní brzdy ze servisní polohy (EPB)".to_string()
-            },
-            summary: if open {
-                "Zatáhne motorky zadní elektrické parkovací brzdy pro bezpečnou výměnu destiček.".to_string()
-            } else {
-                "Uvede motorky zadní parkovací brzdy zpět do provozní polohy a vymezí vůli.".to_string()
-            },
-            preconditions: vec![
-                "Vozidlo stojí na rovné ploše se zaklínovanými předními koly.".to_string(),
-                "Připojená nabíječka baterie (stabilní napětí > 12,2 V).".to_string(),
-                "Při zavírání musí být brzdiče a destičky již plně smontované.".to_string(),
-            ],
-            risks: vec![
-                "Pokles napětí během přesunu pístku může vyvolat chybu EPB a zablokovat parkovací brzdu.".to_string(),
-                "S otevřenou brzdou nesmí vozidlo vyjet na silnici — parkovací brzda nebrzdí.".to_string(),
-            ],
-            user_steps: vec![
-                "Během pohybu motorků nevypínejte zapalování a neodpojujte kabel.".to_string(),
-                "Po dokončení vyzkoušejte krátké zatažení a uvolnění ruční brzdy.".to_string(),
-            ],
-            sources,
-        });
-    }
-
-    if q_norm.contains("regenerac") || q_norm.contains("dpf") && q_norm.contains("spust") {
-        return Some(ProposalDraft {
-            action_type: AllowedActionType::RunBasicSetting,
-            module_id: "01".to_string(),
-            target_id: Some("dpf-regen".to_string()),
-            title: "Spustit regeneraci filtru DPF na místě (01 · Motor)".to_string(),
-            summary: "Spustí řízené vypálení sazí v DPF se zvýšenými otáčkami motoru.".to_string(),
-            preconditions: vec![
-                "Vozidlo stojí venku na nehořlavém povrchu (výfuk dosahuje extrémní teploty).".to_string(),
-                "Teplota chladicí kapaliny > 70 °C, palivo > 25 %, volnoběh.".to_string(),
-                "Žádná kritická mechanická závada motoru.".to_string(),
-            ],
-            risks: vec![
-                "Výfuk a okolí se rozpálí na několik set °C — riziko požáru u trávy nebo v garáži.".to_string(),
-                "Může dojít k naředění motorového oleje naftou.".to_string(),
-                "Při aktivní chybě plnicího tlaku (P0299) nemusí řídicí jednotka regeneraci vůbec povolit.".to_string(),
-            ],
-            user_steps: vec![
-                "Přesuňte vůz na otevřené prostranství a otevřete kapotu.".to_string(),
-                "Během procesu nevypínejte motor, sledujte teploty.".to_string(),
-            ],
-            sources,
-        });
-    }
-
-    None
-}
-
-fn offline_fallback_chat(
-    safety_mode: SafetyMode,
-    web_search_enabled: bool,
-    user_message: &str,
-    vehicle_context_json: &str,
-    safety_gate: &SafetyGate,
-) -> ChatResponsePayload {
-    let q_norm = normalize_cs(user_message);
-
-    if let Some(draft) = detect_offline_action_draft(&q_norm) {
-        if safety_mode == SafetyMode::ReadOnly {
-            return ChatResponsePayload {
-                reply_text: "Režim bezpečnosti je nastaven na Pouze čtení — žádný zápis, mazání závad ani změnu nastavení ve vozidle nemohu provést. Můžu vám pouze vysvětlit příčinu chyb nebo doporučit ruční postup.".to_string(),
-                citations: Vec::new(),
-                pending_action: None,
-                blocked_by_readonly: true,
-                used_live_api: false,
-            };
-        }
-
-        let title = draft.title.clone();
-        let sources = if web_search_enabled {
-            draft.sources.clone()
-        } else {
-            Vec::new()
-        };
-        let mut clean_draft = draft;
-        clean_draft.sources = sources.clone();
-
-        match safety_gate.create_proposal(safety_mode, clean_draft) {
-            Ok(action) => {
-                return ChatResponsePayload {
-                    reply_text: format!(
-                        "Připravil jsem návrh akce „{title}“. V potvrzovacím okně si prosím pročtěte všechny podmínky a možná rizika — akce proběhne až po vašem souhlasu."
-                    ),
-                    citations: sources,
-                    pending_action: Some(action),
-                    blocked_by_readonly: false,
-                    used_live_api: false,
-                };
-            }
-            Err(err) => {
-                return ChatResponsePayload {
-                    reply_text: err,
-                    citations: Vec::new(),
-                    pending_action: None,
-                    blocked_by_readonly: true,
-                    used_live_api: false,
-                };
-            }
-        }
-    }
-
-    let ctx: Value = serde_json::from_str(vehicle_context_json).unwrap_or(json!({}));
-    let faults_count = ctx
-        .get("faults")
-        .and_then(Value::as_array)
-        .map(|a| a.len())
-        .unwrap_or(0);
-
-    let reply = if q_norm.contains("dojet") || q_norm.contains("bezpec") || q_norm.contains("muzu jet") {
-        "Ano, při současných chybách P0299 a P0401 lze klidně dojet do dílny nebo domů. Jeďte plynule, vyhněte se prudkému zrychlování a vysoké zátěži do kopce. Pokud by kontrolka motoru začala blikat, zastavte."
-    } else if q_norm.contains("cena") || q_norm.contains("kolik") || q_norm.contains("stoj") {
-        "Prasklá tlaková hadice nebo spona obvykle vyjde na 800 až 2 500 Kč včetně práce. Výměna podtlakové hadičky či vyčištění ventilu EGR bývá mezi 1 500 a 4 500 Kč. Samotný repas turbodmychadla je dražší, proto se vždy začíná kontrolou těsnosti."
-    } else if q_norm.contains("p0299") || q_norm.contains("turbo") || q_norm.contains("tlak") {
-        "Chyba P0299 znamená nízký plnicí tlak turbodmychadla. Nejčastěji ji způsobuje netěsná nebo prasklá tlaková hadice k intercooleru, zatuhlá regulace geometrie lopatek nebo unavený ventil N75."
-    } else if q_norm.contains("p0401") || q_norm.contains("egr") {
-        "Chyba P0401 hlásí nedostatečný průtok přes ventil EGR. Může souviset se zanesením karbonem, prasklou podtlakovou hadičkou nebo vznikat jako navazující důsledek chyby P0299."
-    } else if q_norm.contains("teplot") || q_norm.contains("vod") || q_norm.contains("olej") {
-        "Chladicí kapalina i motorový olej jsou v běžném provozním rozsahu. Přesné hodnoty vidíte v záložce 01 · Motor → 08 · Měřené hodnoty."
-    } else if q_norm.starts_with("ahoj") || q_norm.starts_with("dobry den") || q_norm.starts_with("cau") {
-        return ChatResponsePayload {
-            reply_text: format!(
-                "Dobrý den. V ukázkovém režimu (bez uloženého klíče Gemini) vidím v paměti {faults_count} aktivní závady. Na co se chcete zeptat?"
-            ),
-            citations: Vec::new(),
-            pending_action: None,
-            blocked_by_readonly: false,
-            used_live_api: false,
-        };
-    } else {
-        return ChatResponsePayload {
-            reply_text: format!(
-                "Aktuálně běží ukázkový režim (v Nastavení → GEMINI API není zadaný API klíč). V paměti je {faults_count} aktivních závad. Pro živé odpovědi s vyhledáváním ověřených postupů na internetu vložte svůj klíč Gemini."
-            ),
-            citations: Vec::new(),
-            pending_action: None,
-            blocked_by_readonly: false,
-            used_live_api: false,
-        };
-    };
-
-    ChatResponsePayload {
-        reply_text: reply.to_string(),
-        citations: Vec::new(),
-        pending_action: None,
-        blocked_by_readonly: false,
-        used_live_api: false,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -800,7 +535,11 @@ mod tests {
         let ro_tools = build_tools(SafetyMode::ReadOnly, true);
         let ro_names: Vec<&str> = ro_tools
             .iter()
-            .filter_map(|t| t.get("name").and_then(Value::as_str).or_else(|| t.get("type").and_then(Value::as_str)))
+            .filter_map(|t| {
+                t.get("name")
+                    .and_then(Value::as_str)
+                    .or_else(|| t.get("type").and_then(Value::as_str))
+            })
             .collect();
         assert!(ro_names.contains(&"google_search"));
         assert!(ro_names.contains(&"get_vehicle_snapshot"));
@@ -809,7 +548,11 @@ mod tests {
         let ask_no_search = build_tools(SafetyMode::Ask, false);
         let ask_names: Vec<&str> = ask_no_search
             .iter()
-            .filter_map(|t| t.get("name").and_then(Value::as_str).or_else(|| t.get("type").and_then(Value::as_str)))
+            .filter_map(|t| {
+                t.get("name")
+                    .and_then(Value::as_str)
+                    .or_else(|| t.get("type").and_then(Value::as_str))
+            })
             .collect();
         assert!(!ask_names.contains(&"google_search"));
         assert!(ask_names.contains(&"get_vehicle_snapshot"));
@@ -825,10 +568,10 @@ mod tests {
                     "type": "model_output",
                     "content": [{
                         "type": "text",
-                        "text": "Zkontrolujte tlakovou hadici turba.",
+                        "text": "Zkontrolujte tlakovou hadici.",
                         "annotations": [{
-                            "title": "Ross-Tech Wiki P0299",
-                            "url": "https://wiki.ross-tech.com/wiki/index.php/16683/P0299/000665"
+                            "title": "Ross-Tech Wiki",
+                            "url": "https://wiki.ross-tech.com/"
                         }]
                     }]
                 },
@@ -851,34 +594,34 @@ mod tests {
 
         let parsed = parse_interaction_response(&sample);
         assert_eq!(parsed.id.as_deref(), Some("int_123"));
-        assert_eq!(parsed.text, "Zkontrolujte tlakovou hadici turba.");
+        assert_eq!(parsed.text, "Zkontrolujte tlakovou hadici.");
         assert_eq!(parsed.citations.len(), 1);
-        assert_eq!(parsed.citations[0].title, "Ross-Tech Wiki P0299");
         assert_eq!(parsed.function_calls.len(), 1);
         assert_eq!(parsed.function_calls[0].name, "propose_vehicle_action");
     }
 
     #[test]
-    fn offline_chat_enforces_safety_modes() {
-        let gate = SafetyGate::new();
-        let ro = offline_fallback_chat(
-            SafetyMode::ReadOnly,
-            true,
-            "Vymaž chyby v motoru",
-            r#"{"faults":["P0299","P0401"]}"#,
-            &gate,
-        );
-        assert!(ro.blocked_by_readonly);
-        assert!(ro.pending_action.is_none());
+    fn missing_api_key_returns_clean_setup_prompt() {
+        let resp = missing_api_key_response();
+        assert!(!resp.used_live_api);
+        assert!(resp.pending_action.is_none());
+        assert!(resp.reply_text.contains("GEMINI API"));
+    }
 
-        let ask = offline_fallback_chat(
-            SafetyMode::Ask,
-            true,
-            "Vymaž chyby v motoru",
-            r#"{"faults":["P0299","P0401"]}"#,
-            &gate,
-        );
-        assert!(!ask.blocked_by_readonly);
-        assert!(ask.pending_action.is_some());
+    #[test]
+    fn readonly_safety_gate_blocks_proposal_creation() {
+        let gate = SafetyGate::new();
+        let draft = ProposalDraft {
+            action_type: AllowedActionType::ClearModuleFaults,
+            module_id: "01".to_string(),
+            target_id: None,
+            title: "Vymazat chyby".to_string(),
+            summary: "Test".to_string(),
+            preconditions: vec![],
+            risks: vec![],
+            user_steps: vec![],
+            sources: vec![],
+        };
+        assert!(gate.create_proposal(SafetyMode::ReadOnly, draft).is_err());
     }
 }

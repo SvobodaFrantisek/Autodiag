@@ -170,11 +170,17 @@
     }
 
     if (filtered.length === 0) {
-      gridEl.innerHTML =
-        '<div class="mac-card mac-empty sel-empty">' +
-          '<p class="mac-empty-title">V této skupině nejsou žádné jednotky</p>' +
-          '<p class="mac-empty-desc">Přepněte kategorii výše nebo zadejte adresu ručně přes Přímý vstup.</p>' +
-        '</div>';
+      const noModulesAtAll = allModules.length === 0;
+      gridEl.innerHTML = noModulesAtAll
+        ? '<div class="mac-card mac-empty sel-empty">' +
+            '<p class="mac-empty-title">Žádné načtené řídicí jednotky</p>' +
+            '<p class="mac-empty-desc">Připojte diagnostický kabel k vozidlu, zapněte zapalování a spusťte Auto-Scan.</p>' +
+            '<button type="button" class="mac-btn mac-btn-primary mac-btn-sm" data-sel-scan="1">Spustit Auto-Scan</button>' +
+          '</div>'
+        : '<div class="mac-card mac-empty sel-empty">' +
+            '<p class="mac-empty-title">V této skupině nejsou žádné jednotky</p>' +
+            '<p class="mac-empty-desc">Přepněte kategorii výše nebo zadejte adresu ručně přes Přímý vstup.</p>' +
+          '</div>';
       return;
     }
 
@@ -270,6 +276,12 @@
   }
 
   function handleRootClick(rootEl, event) {
+    const scanBtn = event.target.closest('[data-sel-scan]');
+    if (scanBtn && rootEl.contains(scanBtn)) {
+      if (typeof App.runAutoScan === 'function') App.runAutoScan();
+      return;
+    }
+
     const catBtn = event.target.closest('#sel-category .mac-seg-btn');
     if (catBtn && rootEl.contains(catBtn)) {
       const nextCat = catBtn.dataset.category;

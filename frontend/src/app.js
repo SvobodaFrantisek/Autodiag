@@ -11,15 +11,7 @@
   let lastExport = null;
   let clearScope = 'module';
   let clearTargetModuleId = '01';
-
-  const VEHICLE_VIN = 'TMBJJ7NE4H0148293';
-
-  function cloneFaults() {
-    if (typeof App.cloneInitialFaults === 'function') {
-      return App.cloneInitialFaults();
-    }
-    return JSON.parse(JSON.stringify(App.INITIAL_FAULTS || []));
-  }
+  let livePollingBusy = false;
 
   function adapterDisplayShort(adapter) {
     return String(adapter || 'Autocom CDP+ USB').replace(/\s+USB$/i, '');
@@ -57,19 +49,9 @@
 
   function getActiveModuleSafe() {
     if (typeof App.getActiveModule === 'function') {
-      const m = App.getActiveModule();
-      if (m) return m;
+      return App.getActiveModule();
     }
-    return (
-      findModule(App.state && App.state.activeModuleId) ||
-      findModule('01') || {
-        id: '01',
-        name: 'Motor',
-        shortName: 'Motor',
-        installed: true,
-        faults: (App.state && App.state.faults) || []
-      }
-    );
+    return findModule(App.state && App.state.activeModuleId);
   }
 
   function getInstalledModulesSafe() {
@@ -105,83 +87,50 @@
     return ch ? ch.value : null;
   }
 
-  function sampleChannels() {
-    const list = App.state && App.state.channels;
-    if (!Array.isArray(list)) return;
+  function mergeLiveReadings(readings) {
+    if (!Array.isArray(readings) || readings.length === 0) return;
+    if (!Array.isArray(App.state.channels)) App.state.channels = [];
 
-    const specs = {
-      rpm: { center: 820, step: 14, lo: 786, hi: 854, dec: 0 },
-      water: { center: 90, step: 0.6, lo: 88, hi: 92, dec: 0 },
-      oil: { center: 94, step: 0.7, lo: 92, hi: 96, dec: 0 },
-      boost: { center: 1.05, step: 0.035, lo: 0.96, hi: 1.15, dec: 2 },
-      volt: { center: 13.8, step: 0.1, lo: 13.6, hi: 14.0, dec: 1 },
-      dpf: { center: 64, step: 0.5, lo: 63, hi: 65, dec: 0 }
-    };
-
-    for (let i = 0; i < list.length; i += 1) {
-      const ch = list[i];
-      const sp = specs[ch.id];
-      if (!sp) continue;
-
-      const current = typeof ch.value === 'number' ? ch.value : sp.center;
-      const pull = (sp.center - current) * 0.22;
-      const jitter = (Math.random() * 2 - 1) * sp.step;
-      const next = roundTo(clamp(current + pull + jitter, sp.lo, sp.hi), sp.dec);
-
-      ch.value = next;
-      if (Array.isArray(ch.history)) {
-        ch.history.push(next);
-        if (ch.history.length > 24) {
-          ch.history.shift();
-        }
+    readings.forEach(function (r) {
+      let existing = App.state.channels.find(function (c) {
+        return c.id === r.id;
+      });
+      if (!existing) {
+        existing = {
+          id: r.id,
+          name: r.name,
+          kind: r.kind || 'raw',
+          unit: r.unit || '',
+          dec: typeof r.dec === 'number' ? r.dec : 0,
+          value: r.value,
+          normText: r.normText || '',
+          scaleMin: typeof r.scaleMin === 'number' ? r.scaleMin : 0,
+          scaleMax: typeof r.scaleMax === 'number' ? r.scaleMax : 100,
+          anomaly: Boolean(r.anomaly),
+          history: [r.value],
+          min: r.value,
+          max: r.value
+        };
+        App.state.channels.push(existing);
       } else {
-        ch.history = [next];
+        existing.value = r.value;
+        existing.anomaly = Boolean(r.anomaly);
+        if (r.normText) existing.normText = r.normText;
+        if (!Array.isArray(existing.history)) existing.history = [];
+        existing.history.push(r.value);
+        if (existing.history.length > 24) existing.history.shift();
+        if (typeof existing.min !== 'number' || r.value < existing.min) existing.min = r.value;
+        if (typeof existing.max !== 'number' || r.value > existing.max) existing.max = r.value;
       }
+    });
 
-      if (typeof ch.min !== 'number' || next < ch.min) ch.min = next;
-      if (typeof ch.max !== 'number' || next > ch.max) ch.max = next;
+    if (!App.state.selectedChannelId && App.state.channels[0]) {
+      App.state.selectedChannelId = App.state.channels[0].id;
     }
   }
 
   function syncLatestHistoryRecord() {
-    if (!App.state || !App.state.settings || !App.state.settings.autoSave) return;
-    const records = App.state.historyRecords;
-    if (!Array.isArray(records) || records.length === 0) return;
-
-    const latest = records[0];
-    const timeStr = typeof App.nowTimeStr === 'function' ? App.nowTimeStr() : '';
-    if (timeStr && typeof latest.date === 'string' && latest.date.indexOf('Dnes') === 0) {
-      latest.date = 'Dnes ' + timeStr;
-    }
-
-    const boostVal = getChannelValueById('boost');
-    const dpfVal = getChannelValueById('dpf');
-    const voltVal = getChannelValueById('volt');
-    const waterVal = getChannelValueById('water');
-
-    if (boostVal !== null) {
-      if ('boostBar' in latest) latest.boostBar = boostVal;
-      else if ('boost' in latest) latest.boost = boostVal;
-    }
-    if (dpfVal !== null) {
-      if ('dpfPct' in latest) latest.dpfPct = dpfVal;
-      else if ('dpf' in latest) latest.dpf = dpfVal;
-    }
-    if (voltVal !== null) {
-      latest.volt = voltVal;
-    }
-    if (waterVal !== null) {
-      latest.waterC = waterVal;
-    }
-
-    latest.adapter = App.state.settings.adapter;
-    latest.port = App.state.settings.port;
-    const mod01 = findModule('01');
-    const sourceFaults =
-      mod01 && Array.isArray(mod01.faults) ? mod01.faults : App.state.faults || [];
-    latest.faults = sourceFaults.map(function (f) {
-      return f.code;
-    });
+    // History is persisted by the Rust backend upon real Auto-Scan
   }
 
   function syncNavGlider(immediate) {
@@ -217,11 +166,27 @@
     const settings = state.settings || {};
     const viewId = state.view || 'prehled';
 
+    const titleEl = document.getElementById('vehicle-title');
+    if (titleEl) {
+      const nextTitle = (App.VEHICLE && App.VEHICLE.name) || 'Nepřipojeno k vozidlu';
+      if (titleEl.textContent !== nextTitle) {
+        titleEl.textContent = nextTitle;
+      }
+    }
+
     const metaEl = document.getElementById('vehicle-meta');
     if (metaEl) {
-      const port = settings.port || 'COM3';
+      const port = settings.port || 'Automaticky';
       const adapterShort = adapterDisplayShort(settings.adapter);
-      const nextMeta = '2017 · VIN ' + VEHICLE_VIN + ' · ' + port + ' · ' + adapterShort;
+      const parts = [];
+      if (App.state.connected && App.VEHICLE) {
+        if (App.VEHICLE.vin) parts.push('VIN ' + App.VEHICLE.vin);
+        if (App.VEHICLE.voltage) parts.push(App.VEHICLE.voltage);
+        parts.push(port, adapterShort);
+      } else {
+        parts.push('Připojte diagnostický kabel', port, adapterShort);
+      }
+      const nextMeta = parts.join(' · ');
       if (metaEl.textContent !== nextMeta) {
         metaEl.textContent = nextMeta;
       }
@@ -230,9 +195,12 @@
     const navUnitBtn = document.getElementById('nav-unit');
     if (navUnitBtn) {
       const mod = getActiveModuleSafe();
-      const faultCount = Array.isArray(mod.faults) ? mod.faults.length : 0;
-      const suffix = faultCount > 0 ? ' (' + faultCount + ')' : '';
-      const nextLabel = mod.id + ' · ' + (mod.shortName || mod.name) + suffix;
+      let nextLabel = 'Jednotka';
+      if (mod) {
+        const faultCount = Array.isArray(mod.faults) ? mod.faults.length : 0;
+        const suffix = faultCount > 0 ? ' (' + faultCount + ')' : '';
+        nextLabel = mod.id + ' · ' + (mod.shortName || mod.name) + suffix;
+      }
       if (navUnitBtn.textContent !== nextLabel) {
         navUnitBtn.textContent = nextLabel;
       }
@@ -341,6 +309,7 @@
     const state = App.state;
     const canTick =
       state &&
+      state.connected &&
       state.view === 'ziva' &&
       state.activeModuleId === '01' &&
       state.controllerTab === '08' &&
@@ -349,25 +318,33 @@
 
     if (!canTick) return;
 
-    const intervalMs = Math.max(200, Number((state.settings && state.settings.interval) || 500));
-    liveTimerId = setInterval(function () {
+    const intervalMs = Math.max(400, Number((state.settings && state.settings.interval) || 500));
+    liveTimerId = setInterval(async function () {
       const s = App.state;
       if (
+        livePollingBusy ||
         !s ||
+        !s.connected ||
         s.view !== 'ziva' ||
         s.activeModuleId !== '01' ||
         s.controllerTab !== '08' ||
         !s.liveRunning ||
         document.hidden
       ) {
-        App.syncLiveTimer();
         return;
       }
-      sampleChannels();
-      if (App.views.ziva && typeof App.views.ziva.updateLive === 'function') {
-        App.views.ziva.updateLive();
-      } else {
-        App.renderCurrentView(false);
+      livePollingBusy = true;
+      try {
+        const readings = await App.bridge.readLiveSensors(s.settings.adapter, s.settings.port);
+        mergeLiveReadings(readings);
+        if (App.views.ziva && typeof App.views.ziva.updateLive === 'function') {
+          App.views.ziva.updateLive();
+        }
+      } catch (_err) {
+        App.state.liveRunning = false;
+        App.syncLiveTimer();
+      } finally {
+        livePollingBusy = false;
       }
     }, intervalMs);
   };
@@ -506,15 +483,13 @@
     openDialog(document.getElementById('clear-dialog'));
   };
 
-  App.runAutoScan = function () {
+  App.runAutoScan = async function () {
     if (App.state.autoScanRunning || App.state.isScanning) return;
-
-    const installed = getInstalledModulesSafe();
-    const total = installed.length || 9;
 
     App.state.autoScanRunning = true;
     App.state.isScanning = true;
     App.state.autoScanDoneCount = 0;
+    App.state.lastScanError = '';
 
     const toolbar = document.getElementById('toolbar');
     const rescanBtn = document.getElementById('rescan-btn');
@@ -524,69 +499,74 @@
       rescanBtn.disabled = true;
     }
 
-    if (scanIntervalId !== null) {
-      clearInterval(scanIntervalId);
-      scanIntervalId = null;
-    }
-
     if (App.state.view === 'prehled') {
       App.renderCurrentView(false);
     }
 
-    scanIntervalId = setInterval(function () {
-      const nextDone = Math.min(total, (App.state.autoScanDoneCount || 0) + 1);
-      App.state.autoScanDoneCount = nextDone;
-
-      if (App.state.view === 'prehled' && nextDone < total) {
-        const prehledEl = document.getElementById('view-prehled');
-        if (prehledEl && App.views.prehled && typeof App.views.prehled.render === 'function') {
-          App.views.prehled.render(prehledEl);
-        }
+    try {
+      const resp = await App.bridge.runAutoScan(
+        App.state.settings.adapter,
+        App.state.settings.port
+      );
+      const scan = (resp && resp.scan) || resp;
+      if (scan && scan.vehicle) {
+        App.VEHICLE.connected = true;
+        App.VEHICLE.name = scan.vehicle.name || 'Připojené vozidlo';
+        App.VEHICLE.shortName = scan.vehicle.shortName || '';
+        App.VEHICLE.vin = scan.vehicle.vin || '';
+        App.VEHICLE.protocol = scan.vehicle.protocol || '';
+        App.VEHICLE.voltage = scan.vehicle.voltage || '';
+        App.VEHICLE.firmware = scan.vehicle.firmware || '';
       }
 
-      if (nextDone >= total) {
-        clearInterval(scanIntervalId);
-        scanIntervalId = null;
+      App.state.connected = true;
+      App.state.modules = Array.isArray(scan && scan.modules) ? scan.modules : [];
+      App.state.lastScanNote = (scan && scan.note) || '';
+      App.state.lastScanError = '';
 
-        App.state.autoScanRunning = false;
-        App.state.isScanning = false;
+      const mod01 = findModule('01');
+      App.state.activeModuleId = mod01 ? mod01.id : (App.state.modules[0] ? App.state.modules[0].id : null);
+      App.state.autoScanSelectedId = App.state.activeModuleId;
+      App.state.autoScanDoneCount = App.state.modules.length;
+      App.state.faults = mod01 && Array.isArray(mod01.faults) ? mod01.faults : [];
+      App.state.selectedFaultCode = App.state.faults[0] ? App.state.faults[0].code : null;
 
-        if (toolbar) toolbar.classList.remove('scanning');
-        if (rescanBtn) {
-          rescanBtn.classList.remove('is-spinning');
-          rescanBtn.disabled = false;
-        }
+      App.state.channels = [];
+      App.state.selectedChannelId = null;
+      mergeLiveReadings(Array.isArray(scan && scan.channels) ? scan.channels : []);
+      App.state.liveRunning = App.state.channels.length > 0;
 
-        sampleChannels();
-
-        const mod01 = findModule('01');
-        const wasCleared = !mod01 || !Array.isArray(mod01.faults) || mod01.faults.length === 0;
-        if (wasCleared) {
-          if (typeof App.restoreInitialFaults === 'function') {
-            App.restoreInitialFaults();
-          } else {
-            const restored = cloneFaults();
-            if (mod01) mod01.faults = restored;
-            App.state.faults = mod01 ? mod01.faults : restored;
-          }
-          const refreshed01 = findModule('01');
-          const firstFault =
-            refreshed01 && Array.isArray(refreshed01.faults) && refreshed01.faults[0];
-          App.state.selectedFaultCode = firstFault ? firstFault.code : null;
-          if (typeof App.maybeBeep === 'function') {
-            App.maybeBeep();
-          }
-        }
-
-        syncLatestHistoryRecord();
-        App.renderCurrentView(false);
-
-        const totalFaults = getTotalFaultsSafe();
-        App.showToast(
-          'Auto-Scan dokončen: ' + total + ' jednotek · ' + faultCountLabel(totalFaults)
-        );
+      if (resp && Array.isArray(resp.historyRecords)) {
+        App.state.historyRecords = resp.historyRecords;
+        App.state.selectedHistoryId = resp.historyRecords[0] ? resp.historyRecords[0].id : null;
       }
-    }, 90);
+
+      if (App.state.faults.length > 0 && typeof App.maybeBeep === 'function') {
+        App.maybeBeep();
+      }
+
+      App.showToast(
+        'Auto-Scan dokončen: ' +
+          App.state.modules.length +
+          ' jednotek · ' +
+          faultCountLabel(getTotalFaultsSafe())
+      );
+    } catch (err) {
+      const msg = String((err && err.message) || err || 'Nepodařilo se spojit s vozidlem.');
+      App.state.connected = false;
+      App.state.lastScanError = msg;
+      App.showToast(msg);
+    } finally {
+      App.state.autoScanRunning = false;
+      App.state.isScanning = false;
+      if (toolbar) toolbar.classList.remove('scanning');
+      if (rescanBtn) {
+        rescanBtn.classList.remove('is-spinning');
+        rescanBtn.disabled = false;
+      }
+      App.renderCurrentView(false);
+      App.syncLiveTimer();
+    }
   };
 
   App.triggerRescan = App.runAutoScan;
@@ -824,37 +804,25 @@
     }
   }
 
-  function confirmClearFaults() {
-    if (clearScope === 'all') {
-      if (typeof App.clearAllFaults === 'function') {
-        App.clearAllFaults();
+  async function confirmClearFaults() {
+    closeDialog('clear-dialog');
+    try {
+      const msg = await App.bridge.clearFaultsDirect(
+        App.state.settings.adapter,
+        App.state.settings.port,
+        clearScope === 'all' ? 'ALL' : clearTargetModuleId
+      );
+      if (clearScope === 'all') {
+        if (typeof App.clearAllFaults === 'function') App.clearAllFaults();
       } else {
-        const installed = getInstalledModulesSafe();
-        for (let i = 0; i < installed.length; i += 1) {
-          installed[i].faults = [];
-        }
-        App.state.faults = [];
+        if (typeof App.clearModuleFaults === 'function') App.clearModuleFaults(clearTargetModuleId);
       }
       App.state.selectedFaultCode = null;
-      closeDialog('clear-dialog');
       App.renderCurrentView(false);
-      App.showToast('Chyby ve všech jednotkách byly vymazány');
-      return;
+      App.showToast(msg || 'Paměť závad byla vymazána');
+    } catch (err) {
+      App.showToast(String((err && err.message) || err || 'Mazání závad se nezdařilo'));
     }
-
-    if (typeof App.clearModuleFaults === 'function') {
-      App.clearModuleFaults(clearTargetModuleId);
-    } else {
-      const target = findModule(clearTargetModuleId);
-      if (target) target.faults = [];
-      if (clearTargetModuleId === '01') {
-        App.state.faults = target ? target.faults : [];
-      }
-    }
-    App.state.selectedFaultCode = null;
-    closeDialog('clear-dialog');
-    App.renderCurrentView(false);
-    App.showToast('Paměť závad jednotky ' + clearTargetModuleId + ' byla vymazána');
   }
 
   function bindShellEvents() {
@@ -1023,6 +991,10 @@
         ? initData.availablePorts
         : [];
       App.state.ftdiDriverHint = String(initData.ftdiDriverHint || '');
+      if (Array.isArray(initData.historyRecords)) {
+        App.state.historyRecords = initData.historyRecords;
+        App.state.selectedHistoryId = initData.historyRecords[0] ? initData.historyRecords[0].id : null;
+      }
       if (App.state.ftdiDriverHint && App.state.connCheckText === 'Kontrola komunikace zatím neproběhla.') {
         App.state.connCheckText = '';
       }

@@ -35,16 +35,14 @@
     const mod = typeof App.getActiveModule === 'function' ? App.getActiveModule() : null;
 
     return {
-      vehicle: v.name || 'Škoda Octavia III (5E) · 2.0 TDI (110 kW)',
-      year: v.year || 2017,
-      vin: v.vin || 'TMBJJ7NE4H0148293',
-      mileage: v.mileage || '184 210 km',
-      activeModule: mod ? mod.id + ' · ' + mod.name : '01 · Motor',
+      connected: Boolean(state.connected),
+      vehicle: v.name || 'Nepřipojeno k vozidlu',
+      vin: v.vin || '',
+      protocol: v.protocol || '',
+      voltage: v.voltage || '',
+      activeModule: mod ? mod.id + ' · ' + mod.name : null,
       faults,
-      liveChannels: channels,
-      sriRemainingKm: state.sriRemainingKm,
-      sriRemainingDays: state.sriRemainingDays,
-      epbOpen: Boolean(state.epbOpen)
+      liveChannels: channels
     };
   }
 

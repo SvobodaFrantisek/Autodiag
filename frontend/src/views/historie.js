@@ -72,13 +72,10 @@
   }
 
   function getBadgeInfo(faults) {
-    if (!faults || faults.length === 0) {
-      return { cls: 'mac-badge mac-badge-ok', label: 'Bez závad' };
+    if (faults.length > 0) {
+      return { cls: 'mac-badge mac-badge-high', label: faults.length + ' chyb' };
     }
-    if (faults.indexOf('P0299') !== -1) {
-      return { cls: 'mac-badge mac-badge-high', label: 'Vysoká' };
-    }
-    return { cls: 'mac-badge mac-badge-med', label: 'Střední' };
+    return { cls: 'mac-badge mac-badge-ok', label: 'Bez závad' };
   }
 
   function getFilteredRecords() {
@@ -127,8 +124,8 @@
       '</p>' +
       '<p class="mac-empty-desc">' +
       (hasQuery
-        ? 'Zkuste zadat jiné vozidlo, kód chyby (např. P0299) nebo datum.'
-        : 'Nový protokol z Auto-Scan se sem uloží automaticky po načtení dat.') +
+        ? 'Zkuste zadat jiné vozidlo, kód chyby nebo datum.'
+        : 'Nový protokol z Auto-Scan se sem uloží automaticky po načtení dat z vozidla.') +
       '</p>' +
       (hasQuery
         ? '<button type="button" class="mac-btn mac-btn-secondary mac-btn-sm hist-empty-action" data-hist-clear="1">Vymazat hledání</button>'
@@ -255,24 +252,21 @@
     const boostVal = Number(rec.boostBar);
     const isBoostLow = Number.isFinite(boostVal) && boostVal < 1.3;
     const boostText =
-      typeof App.convertPressure === 'function'
+      rec.boostBar != null && typeof App.convertPressure === 'function'
         ? App.convertPressure(boostVal).text
-        : App.fmtNum(boostVal, 2) + ' bar';
-    const dpfText = App.fmtNum(rec.dpfPct, 0) + ' %';
-    const voltText = App.fmtNum(rec.volt, 1) + ' V';
+        : '—';
+    const dpfText = rec.dpfPct != null ? App.fmtNum(rec.dpfPct, 0) + ' %' : '—';
+    const voltText = rec.volt != null ? App.fmtNum(rec.volt, 1) + ' V' : '—';
     const waterText =
-      typeof App.convertTemp === 'function'
+      rec.waterC != null && typeof App.convertTemp === 'function'
         ? App.convertTemp(rec.waterC).text
-        : App.fmtNum(rec.waterC, 0) + ' °C';
+        : '—';
 
     const faultsHtml = faults.length
       ? faults
           .map(function (code) {
-            const isHigh = code === 'P0299';
             return (
-              '<span class="hist-dtc-code' +
-              (isHigh ? ' is-high' : '') +
-              '">' +
+              '<span class="hist-dtc-code is-high">' +
               esc(code) +
               '</span>'
             );

@@ -94,29 +94,18 @@
 
   function activeModule() {
     if (typeof App.getActiveModule === 'function') {
-      const m = App.getActiveModule();
-      if (m) return m;
+      return App.getActiveModule();
     }
     const list = (App.state && App.state.modules) || [];
-    const targetId = (App.state && App.state.activeModuleId) || '01';
-    const found = list.find(function (item) {
-      return item.id === targetId;
-    });
-    if (found) return found;
-    if (list[0]) return list[0];
-    return {
-      id: '01',
-      name: 'Motor',
-      shortName: 'Motor',
-      installed: true,
-      sw: '04L 906 026 BN',
-      hw: '04L 907 309 R',
-      component: 'R4 2.0l TDI H25 3812',
-      coding: '01190012032405080000',
-      protocol: 'UDS / EV_ECM20TDI01104L906026BN',
-      faults: (App.state && App.state.faults) || [],
-      channels: null
-    };
+    const targetId = App.state && App.state.activeModuleId;
+    if (!targetId) return list[0] || null;
+    return (
+      list.find(function (item) {
+        return item.id === targetId;
+      }) ||
+      list[0] ||
+      null
+    );
   }
 
   function activeTab() {
@@ -1641,6 +1630,33 @@
   function patchView(rootEl, forceImmediate, isLiveTick) {
     if (!rootEl) return;
     const mod = activeModule();
+    if (!mod) {
+      const emptyCard = rootEl.querySelector('#ziva-empty-state');
+      if (!emptyCard) {
+        rootEl.innerHTML =
+          '<section class="mac-card stagger-1" id="ziva-empty-state">' +
+          '<div class="mac-empty">' +
+          '<p class="mac-empty-title">Žádná otevřená řídicí jednotka</p>' +
+          '<p class="mac-empty-desc">Připojte diagnostický kabel k vozidlu a spusťte Auto-Scan, poté vyberte jednotku ze seznamu.</p>' +
+          '<button type="button" class="mac-btn mac-btn-primary mac-btn-sm" data-ziva-empty-scan="1">Spustit Auto-Scan</button>' +
+          '</div>' +
+          '</section>';
+        const btn = rootEl.querySelector('[data-ziva-empty-scan]');
+        if (btn) {
+          btn.addEventListener('click', function () {
+            if (typeof App.runAutoScan === 'function') App.runAutoScan();
+          });
+        }
+      }
+      rootEl.dataset.zivaMounted = '0';
+      return;
+    }
+
+    if (rootEl.dataset.zivaMounted !== '1') {
+      mountShell(rootEl);
+      forceImmediate = true;
+    }
+
     const tabId = activeTab();
     const subRoot = rootEl.querySelector('#ctrl-sub-root');
     if (!subRoot) return;
@@ -1665,16 +1681,26 @@
     }
 
     if (tabId === '08') {
-      if (mod.id === '01') {
+      const hasLive = Array.isArray(App.state.channels) && App.state.channels.length > 0;
+      if (mod.id === '01' && hasLive) {
         const enteringLive = mountedSubKey !== '08-live';
         if (enteringLive) {
           mountLiveMeasureSubtab(subRoot);
           mountedSubKey = '08-live';
         }
         patchLiveMeasureSubtab(subRoot, enteringLive || forceImmediate, false);
-      } else {
+      } else if (Array.isArray(mod.channels) && mod.channels.length > 0) {
         renderStaticMeasureSubtab(subRoot, mod);
         mountedSubKey = '08-static:' + mod.id;
+      } else {
+        subRoot.innerHTML =
+          '<section class="mac-card">' +
+          '<div class="mac-empty">' +
+          '<p class="mac-empty-title">Žádná měřená data k zobrazení</p>' +
+          '<p class="mac-empty-desc">Adaptér pro tuto jednotku neposkytuje žádné živé kanály.</p>' +
+          '</div>' +
+          '</section>';
+        mountedSubKey = '08-empty:' + mod.id;
       }
       return;
     }
@@ -1698,9 +1724,6 @@
     render: function (rootEl) {
       if (!rootEl) return;
       const isInitialMount = rootEl.dataset.zivaMounted !== '1';
-      if (isInitialMount) {
-        mountShell(rootEl);
-      }
       patchView(rootEl, isInitialMount, false);
     },
     updateLive: function () {

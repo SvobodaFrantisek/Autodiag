@@ -4,8 +4,8 @@
   const App = (window.AutodiagApp = window.AutodiagApp || {});
   App.views = App.views || {};
 
-  const ADAPTER_OPTIONS = ['Autocom CDP+ USB', 'ELM327 / vLinker', 'Simulátor'];
-  const DEFAULT_PORT_OPTIONS = ['COM3', 'COM4', 'COM5', 'Automaticky'];
+  const ADAPTER_OPTIONS = ['Autocom CDP+ USB', 'ELM327 / vLinker'];
+  const DEFAULT_PORT_OPTIONS = ['Automaticky'];
   const INTERVAL_OPTIONS = [
     { value: '250', label: '250 ms' },
     { value: '500', label: '500 ms' },
@@ -368,7 +368,7 @@
       statusEl.textContent = 'Klíč uložen ' + where + ' (' + masked + ').';
       statusEl.classList.add('is-ok');
     } else {
-      statusEl.textContent = 'API klíč není zadaný. Chat běží v ukázkovém režimu.';
+      statusEl.textContent = 'API klíč není zadaný. Pro používání záložky Chat vložte svůj klíč Gemini.';
     }
   }
 

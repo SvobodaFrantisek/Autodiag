@@ -27,7 +27,7 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             adapter: "Autocom CDP+ USB".to_string(),
-            port: "COM3".to_string(),
+            port: "Automaticky".to_string(),
             wsc: "73430".to_string(),
             interval: 500,
             pressure_unit: "bar".to_string(),
@@ -42,10 +42,33 @@ impl Default for AppSettings {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryRecord {
+    pub id: String,
+    pub date: String,
+    pub vehicle: String,
+    pub vehicle_short: String,
+    pub vin: String,
+    pub mileage: String,
+    pub adapter: String,
+    pub port: String,
+    pub faults: Vec<String>,
+    pub boost_bar: Option<f64>,
+    pub dpf_pct: Option<f64>,
+    pub volt: Option<f64>,
+    pub water_c: Option<f64>,
+    pub trend: String,
+}
+
 pub fn sanitize_settings(mut s: AppSettings) -> AppSettings {
-    let allowed_adapters = ["Autocom CDP+ USB", "ELM327 / vLinker", "Simulátor"];
+    let allowed_adapters = ["Autocom CDP+ USB", "ELM327 / vLinker"];
     if !allowed_adapters.contains(&s.adapter.as_str()) {
         s.adapter = "Autocom CDP+ USB".to_string();
+    }
+
+    if s.port.trim().is_empty() {
+        s.port = "Automaticky".to_string();
     }
 
     let wsc_digits: String = s.wsc.chars().filter(|c| c.is_ascii_digit()).take(5).collect();
@@ -76,11 +99,19 @@ pub fn sanitize_settings(mut s: AppSettings) -> AppSettings {
     s
 }
 
-fn settings_file_path() -> Result<PathBuf, String> {
+fn app_config_dir() -> Result<PathBuf, String> {
     let base = dirs::config_dir()
         .or_else(dirs::data_local_dir)
         .ok_or_else(|| "Nelze určit složku nastavení systému.".to_string())?;
-    Ok(base.join("Autodiag").join("settings.json"))
+    Ok(base.join("Autodiag"))
+}
+
+fn settings_file_path() -> Result<PathBuf, String> {
+    Ok(app_config_dir()?.join("settings.json"))
+}
+
+fn history_file_path() -> Result<PathBuf, String> {
+    Ok(app_config_dir()?.join("history.json"))
 }
 
 pub fn load_settings() -> AppSettings {
@@ -109,13 +140,44 @@ pub fn save_settings(settings: &AppSettings) -> Result<AppSettings, String> {
     Ok(clean)
 }
 
+pub fn load_history() -> Vec<HistoryRecord> {
+    let path = match history_file_path() {
+        Ok(p) => p,
+        Err(_) => return Vec::new(),
+    };
+    let raw = match fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(_) => return Vec::new(),
+    };
+    serde_json::from_str::<Vec<HistoryRecord>>(&raw).unwrap_or_default()
+}
+
+pub fn save_history(records: &[HistoryRecord]) -> Result<(), String> {
+    let path = history_file_path()?;
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("Nelze vytvořit složku historie: {e}"))?;
+    }
+    let json = serde_json::to_string_pretty(records)
+        .map_err(|e| format!("Nelze serializovat historii: {e}"))?;
+    fs::write(&path, json).map_err(|e| format!("Chyba zápisu historie: {e}"))?;
+    Ok(())
+}
+
 pub fn mask_api_key(key: &str) -> String {
     let chars: Vec<char> = key.chars().collect();
     if chars.len() <= 8 {
         return "••••".to_string();
     }
     let prefix: String = chars.iter().take(4).collect();
-    let suffix: String = chars.iter().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect();
+    let suffix: String = chars
+        .iter()
+        .rev()
+        .take(4)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
     format!("{prefix}••••{suffix}")
 }
 
@@ -220,5 +282,17 @@ mod tests {
     #[test]
     fn mask_api_key_hides_middle() {
         assert_eq!(mask_api_key("AIzaSyDemoTestKey1234567890"), "AIza••••7890");
+    }
+
+    #[test]
+    fn sanitize_settings_rejects_removed_simulator() {
+        let s = AppSettings {
+            adapter: "Simulátor".to_string(),
+            port: "".to_string(),
+            ..AppSettings::default()
+        };
+        let clean = sanitize_settings(s);
+        assert_eq!(clean.adapter, "Autocom CDP+ USB");
+        assert_eq!(clean.port, "Automaticky");
     }
 }

@@ -329,10 +329,20 @@
 
   function updateDetailPanel(refs, mod, shouldSwap) {
     if (!mod) {
+      const scanErr = App.state && App.state.lastScanError;
+      const ftdiHint = App.state && App.state.ftdiDriverHint;
+      const extraMsg = scanErr || ftdiHint || '';
       refs.detailEl.innerHTML =
         '<div class="as-ok-box">' +
-        '<p class="as-ok-title">Žádná vybraná jednotka</p>' +
-        '<p class="as-ok-desc">Spusťte Auto-Scan pro načtení seznamu řídicích jednotek ve vozidle.</p>' +
+        '<p class="as-ok-title">Žádné připojené vozidlo</p>' +
+        '<p class="as-ok-desc">Připojte diagnostický kabel k vozidlu, zapněte zapalování a spusťte Auto-Scan.</p>' +
+        (extraMsg
+          ? '<p class="as-ok-desc" style="color:var(--orange-text);max-inline-size:52ch;">' + esc(extraMsg) + '</p>'
+          : '') +
+        '<div class="as-ok-actions">' +
+        '<button type="button" class="mac-btn mac-btn-primary mac-btn-sm" data-action="empty-scan">Spustit Auto-Scan</button>' +
+        '<button type="button" class="mac-btn mac-btn-secondary mac-btn-sm" data-action="open-settings">Otevřít Nastavení</button>' +
+        '</div>' +
         '</div>';
       refs.lastDetailModId = null;
       refs.lastDetailFaultSig = null;
@@ -477,7 +487,7 @@
       '<section class="mac-card stagger-1 as-left-card" aria-labelledby="as-heading">' +
       '<div class="mac-section-head">' +
       '<h2 class="mac-section-title" id="as-heading">Auto-Scan řídicích jednotek</h2>' +
-      '<span class="mac-note">5E · Škoda Octavia III (2013+)</span>' +
+      '<span class="mac-note" data-role="chassis-note">Nepřipojeno</span>' +
       '</div>' +
       '<div class="as-actions">' +
       '<button type="button" class="mac-btn mac-btn-primary" data-action="run-scan">Spustit Auto-Scan</button>' +
@@ -487,9 +497,9 @@
       '<div class="as-progress">' +
       '<div class="as-progress-head">' +
       '<span class="as-progress-label" data-role="scan-status">Připraveno</span>' +
-      '<span class="mac-note mono" data-role="scan-count">9 z 9 jednotek</span>' +
+      '<span class="mac-note mono" data-role="scan-count">0 z 0 jednotek</span>' +
       '</div>' +
-      '<div class="as-progress-track" role="progressbar" aria-label="Průběh Auto-Scan" aria-valuemin="0" aria-valuemax="9" aria-valuenow="9" data-role="scan-bar">' +
+      '<div class="as-progress-track" role="progressbar" aria-label="Průběh Auto-Scan" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" data-role="scan-bar">' +
       '<div class="as-progress-fill" data-role="scan-fill"></div>' +
       '</div>' +
       '</div>' +
@@ -506,6 +516,7 @@
       runScanBtn: rootEl.querySelector('[data-action="run-scan"]'),
       clearAllBtn: rootEl.querySelector('[data-action="clear-all"]'),
       exportBtn: rootEl.querySelector('[data-action="export"]'),
+      chassisNoteEl: rootEl.querySelector('[data-role="chassis-note"]'),
       scanStatusEl: rootEl.querySelector('[data-role="scan-status"]'),
       scanCountEl: rootEl.querySelector('[data-role="scan-count"]'),
       scanBarEl: rootEl.querySelector('[data-role="scan-bar"]'),
@@ -577,6 +588,14 @@
       const actionBtn = evt.target.closest('[data-action]');
       if (actionBtn && refs.detailEl.contains(actionBtn)) {
         const action = actionBtn.dataset.action;
+        if (action === 'empty-scan' && typeof App.runAutoScan === 'function') {
+          App.runAutoScan();
+          return;
+        }
+        if (action === 'open-settings' && typeof App.switchView === 'function') {
+          App.switchView('nastaveni');
+          return;
+        }
         const mod = resolveSelectedModule(getInstalledModules());
         if (!mod || typeof App.openModule !== 'function') return;
         if (action === 'open-module') App.openModule(mod.id, '02');
@@ -647,10 +666,19 @@
 
     refs.runScanBtn.disabled = isRunning;
     refs.clearAllBtn.disabled = isRunning || totalFaults === 0;
+    refs.exportBtn.disabled = isRunning || totalMods === 0;
 
-    refs.scanStatusEl.textContent = formatScanStatus(isRunning, doneCount, totalMods, totalFaults);
+    if (refs.chassisNoteEl) {
+      refs.chassisNoteEl.textContent = App.state.connected
+        ? (App.VEHICLE.vin || App.VEHICLE.protocol || 'Připojeno')
+        : 'Nepřipojeno';
+    }
+
+    refs.scanStatusEl.textContent = totalMods === 0 && !isRunning
+      ? 'Čeká na připojení vozidla'
+      : formatScanStatus(isRunning, doneCount, totalMods, totalFaults);
     refs.scanCountEl.textContent = doneCount + ' z ' + totalMods + ' jednotek';
-    refs.scanBarEl.setAttribute('aria-valuemax', String(totalMods));
+    refs.scanBarEl.setAttribute('aria-valuemax', String(Math.max(1, totalMods)));
     refs.scanBarEl.setAttribute('aria-valuenow', String(doneCount));
     refs.scanFillEl.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
 

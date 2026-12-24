@@ -6,15 +6,18 @@ pub mod storage;
 
 use gemini::{ChatResponsePayload, KeyVerifyResult};
 use safety::{AllowedActionType, SafetyGate, SafetyMode};
-use serial::{PortInfo, PortTestResult};
+use serial::{AutoScanPayload, LiveReading, PortInfo, PortTestResult};
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
-use storage::AppSettings;
+use std::time::{SystemTime, UNIX_EPOCH};
+use storage::{AppSettings, HistoryRecord};
 use tauri::State;
 use tauri_plugin_opener::OpenerExt;
+use uuid::Uuid;
 
 pub struct AppRuntime {
     pub settings: Mutex<AppSettings>,
+    pub history: Mutex<Vec<HistoryRecord>>,
     pub safety_gate: SafetyGate,
 }
 
@@ -26,6 +29,14 @@ pub struct InitPayload {
     pub gemini_key_masked: String,
     pub available_ports: Vec<PortInfo>,
     pub ftdi_driver_hint: Option<String>,
+    pub history_records: Vec<HistoryRecord>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoScanResponse {
+    pub scan: AutoScanPayload,
+    pub history_records: Vec<HistoryRecord>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -52,6 +63,11 @@ async fn get_app_state_init(state: State<'_, AppRuntime>) -> Result<InitPayload,
         .lock()
         .map_err(|_| "Nelze načíst nastavení.".to_string())?
         .clone();
+    let history_records = state
+        .history
+        .lock()
+        .map_err(|_| "Nelze načíst historii.".to_string())?
+        .clone();
     let masked = storage::get_gemini_key_masked().unwrap_or_default();
     let saved = !masked.is_empty();
 
@@ -70,6 +86,7 @@ async fn get_app_state_init(state: State<'_, AppRuntime>) -> Result<InitPayload,
         gemini_key_masked: masked,
         available_ports: ports,
         ftdi_driver_hint: ftdi_hint,
+        history_records,
     })
 }
 
@@ -138,6 +155,99 @@ async fn test_serial_port(adapter: String, port: String) -> Result<PortTestResul
 }
 
 #[tauri::command]
+async fn run_auto_scan(
+    adapter: String,
+    port: String,
+    state: State<'_, AppRuntime>,
+) -> Result<AutoScanResponse, String> {
+    let auto_save = state
+        .settings
+        .lock()
+        .map_err(|_| "Nelze přečíst nastavení.".to_string())?
+        .auto_save;
+
+    let scan = tokio::task::spawn_blocking(move || serial::run_auto_scan(&adapter, &port))
+        .await
+        .map_err(|e| format!("Chyba při spouštění Auto-Scan: {e}"))??;
+
+    let updated_history = if auto_save {
+        let now_secs = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let faults: Vec<String> = scan
+            .modules
+            .iter()
+            .flat_map(|m| m.faults.iter().map(|f| f.code.clone()))
+            .collect();
+        let boost_bar = scan.channels.iter().find(|c| c.id == "boost").map(|c| c.value);
+        let water_c = scan.channels.iter().find(|c| c.id == "water").map(|c| c.value);
+        let volt = scan.channels.iter().find(|c| c.id == "volt").map(|c| c.value);
+
+        let rec = HistoryRecord {
+            id: format!("scan-{}-{}", now_secs, &Uuid::new_v4().to_string()[..8]),
+            date: format!("Záznam #{now_secs}"),
+            vehicle: scan.vehicle.name.clone(),
+            vehicle_short: scan.vehicle.short_name.clone(),
+            vin: scan.vehicle.vin.clone(),
+            mileage: "—".to_string(),
+            adapter: scan.vehicle.adapter.clone(),
+            port: scan.vehicle.port.clone(),
+            faults: faults.clone(),
+            boost_bar,
+            dpf_pct: None,
+            volt,
+            water_c,
+            trend: if faults.is_empty() {
+                "Auto-Scan dokončen bez nalezených závad.".to_string()
+            } else {
+                format!("Nalezeny kódy závad: {}.", faults.join(", "))
+            },
+        };
+
+        let mut list = state
+            .history
+            .lock()
+            .map_err(|_| "Nelze uložit historii.".to_string())?;
+        list.insert(0, rec);
+        if list.len() > 100 {
+            list.truncate(100);
+        }
+        storage::save_history(&list).ok();
+        list.clone()
+    } else {
+        state
+            .history
+            .lock()
+            .map_err(|_| "Nelze načíst historii.".to_string())?
+            .clone()
+    };
+
+    Ok(AutoScanResponse {
+        scan,
+        history_records: updated_history,
+    })
+}
+
+#[tauri::command]
+async fn read_live_sensors(adapter: String, port: String) -> Result<Vec<LiveReading>, String> {
+    tokio::task::spawn_blocking(move || serial::read_live_sensors(&adapter, &port))
+        .await
+        .map_err(|e| format!("Chyba při čtení živých dat: {e}"))?
+}
+
+#[tauri::command]
+async fn clear_module_faults_direct(
+    adapter: String,
+    port: String,
+    _module_id: String,
+) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || serial::clear_dtcs_hardware(&adapter, &port))
+        .await
+        .map_err(|e| format!("Chyba při mazání závad: {e}"))?
+}
+
+#[tauri::command]
 async fn chat_send(
     message: String,
     vehicle_context_json: String,
@@ -165,43 +275,34 @@ async fn chat_send(
 }
 
 #[tauri::command]
-fn confirm_pending_action(
+async fn confirm_pending_action(
     approval_id: String,
     state: State<'_, AppRuntime>,
 ) -> Result<ConfirmedActionResult, String> {
-    let mode = state
-        .settings
-        .lock()
-        .map_err(|_| "Nelze přečíst bezpečnostní režim.".to_string())?
-        .safety_mode;
+    let (mode, adapter, port) = {
+        let s = state
+            .settings
+            .lock()
+            .map_err(|_| "Nelze přečíst bezpečnostní režim.".to_string())?;
+        (s.safety_mode, s.adapter.clone(), s.port.clone())
+    };
 
     // Single-use token verification & hard ReadOnly refusal inside Rust
     let action = state.safety_gate.approve_and_take(mode, &approval_id)?;
 
     let message = match action.action_type {
-        AllowedActionType::ClearModuleFaults => {
-            format!("Paměť závad jednotky {} byla po vašem potvrzení vymazána.", action.module_id)
+        AllowedActionType::ClearModuleFaults | AllowedActionType::ClearAllFaults => {
+            let a = adapter.clone();
+            let p = port.clone();
+            tokio::task::spawn_blocking(move || serial::clear_dtcs_hardware(&a, &p))
+                .await
+                .map_err(|e| format!("Chyba komunikace: {e}"))??
         }
-        AllowedActionType::ClearAllFaults => {
-            "Chyby ve všech nainstalovaných jednotkách byly po vašem potvrzení vymazány.".to_string()
-        }
-        AllowedActionType::ResetServiceInterval => {
-            "Servisní interval byl po vašem potvrzení resetován na 15 000 km / 365 dní.".to_string()
-        }
-        AllowedActionType::EpbOpen => {
-            "Zadní elektrická parkovací brzda (EPB) byla otevřena do servisní polohy.".to_string()
-        }
-        AllowedActionType::EpbClose => {
-            "Zadní elektrická parkovací brzda (EPB) byla zavřena do provozní polohy.".to_string()
-        }
-        AllowedActionType::BatteryAdaptation => {
-            "Přizpůsobení baterie bylo po vašem potvrzení uloženo.".to_string()
-        }
-        AllowedActionType::RunOutputTest => {
-            format!("Test akčních členů v jednotce {} byl dokončen.", action.module_id)
-        }
-        AllowedActionType::RunBasicSetting => {
-            format!("Základní nastavení v jednotce {} bylo dokončeno.", action.module_id)
+        _ => {
+            return Err(
+                "Tato pokročilá servisní funkce vyžaduje aktivní značkovou relaci UDS/VAG s připojeným kompatibilním kabelem. Přes univerzální OBD-II nelze tento zápis bezpečně provést."
+                    .to_string(),
+            );
         }
     };
 
@@ -238,8 +339,10 @@ fn open_external_url(url: String, app: tauri::AppHandle) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let initial_settings = storage::load_settings();
+    let initial_history = storage::load_history();
     let runtime = AppRuntime {
         settings: Mutex::new(initial_settings),
+        history: Mutex::new(initial_history),
         safety_gate: SafetyGate::new(),
     };
 
@@ -254,6 +357,9 @@ pub fn run() {
             verify_gemini_api_key,
             list_serial_ports,
             test_serial_port,
+            run_auto_scan,
+            read_live_sensors,
+            clear_module_faults_direct,
             chat_send,
             confirm_pending_action,
             cancel_pending_action,

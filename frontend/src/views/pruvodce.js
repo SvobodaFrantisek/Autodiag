@@ -549,13 +549,11 @@
   function ensureServiceDefaults() {
     const st = App.state || {};
     if (st.sriPreset !== 'fixed' && st.sriPreset !== 'longlife') st.sriPreset = 'fixed';
-    if (!Number.isFinite(Number(st.sriRemainingKm))) st.sriRemainingKm = 2400;
-    if (!Number.isFinite(Number(st.sriRemainingDays))) st.sriRemainingDays = 42;
-    if (typeof st.epbOpen !== 'boolean') st.epbOpen = false;
+    if (typeof st.epbOpen !== 'boolean' && st.epbOpen !== null) st.epbOpen = null;
     if (st.batteryTech !== 'AGM' && st.batteryTech !== 'EFB' && st.batteryTech !== 'Klasická') {
       st.batteryTech = 'AGM';
     }
-    if (!st.batteryAh) st.batteryAh = '68';
+    if (st.batteryAh == null) st.batteryAh = '';
     if (!st.batteryBrand) st.batteryBrand = 'Varta';
     return st;
   }
@@ -581,13 +579,20 @@
 
   function updateServiceValues(rootEl, forceImmediate) {
     const st = ensureServiceDefaults();
+    const isConnected = Boolean(App.state && App.state.connected);
 
     // 1. SRI Reset
     const sriReadout = rootEl.querySelector('#sri-readout');
     if (sriReadout) {
-      sriReadout.textContent =
-        'Zbývá ' + formatIntCs(st.sriRemainingKm) + ' km / ' + formatDaysCs(st.sriRemainingDays);
+      if (isConnected && Number.isFinite(Number(st.sriRemainingKm)) && Number.isFinite(Number(st.sriRemainingDays))) {
+        sriReadout.textContent =
+          'Zbývá ' + formatIntCs(st.sriRemainingKm) + ' km / ' + formatDaysCs(st.sriRemainingDays);
+      } else {
+        sriReadout.textContent = 'Nepřipojeno k vozidlu';
+      }
     }
+    const sriResetBtn = rootEl.querySelector('#sri-reset-btn');
+    if (sriResetBtn) sriResetBtn.disabled = !isConnected;
     const sriButtons = rootEl.querySelectorAll('#sri-preset-seg .mac-seg-btn');
     sriButtons.forEach(function (btn) {
       const active = btn.dataset.preset === st.sriPreset;
@@ -608,35 +613,48 @@
     const epbOpenBtn = rootEl.querySelector('#epb-open-btn');
     const epbCloseBtn = rootEl.querySelector('#epb-close-btn');
 
-    if (epbPanel) epbPanel.classList.toggle('is-open', st.epbOpen);
+    if (epbPanel) epbPanel.classList.toggle('is-open', Boolean(isConnected && st.epbOpen));
     if (epbBadge) {
-      epbBadge.className = 'mac-badge ' + (st.epbOpen ? 'mac-badge-med' : 'mac-badge-ok');
-      epbBadge.textContent = st.epbOpen ? 'Servisní poloha' : 'Zavřeno';
+      if (!isConnected) {
+        epbBadge.className = 'mac-badge';
+        epbBadge.textContent = 'Nepřipojeno';
+      } else {
+        epbBadge.className = 'mac-badge ' + (st.epbOpen ? 'mac-badge-med' : 'mac-badge-ok');
+        epbBadge.textContent = st.epbOpen ? 'Servisní poloha' : 'Zavřeno';
+      }
     }
     if (epbTitle) {
-      epbTitle.textContent = st.epbOpen
-        ? 'Třmeny jsou otevřené v servisní poloze'
-        : 'Třmeny jsou zavřené';
+      if (!isConnected) {
+        epbTitle.textContent = 'Stav třmenů není načten';
+      } else {
+        epbTitle.textContent = st.epbOpen
+          ? 'Třmeny jsou otevřené v servisní poloze'
+          : 'Třmeny jsou zavřené';
+      }
     }
     if (epbDesc) {
-      epbDesc.textContent = st.epbOpen
-        ? 'Brzdové destičky lze bezpečně vyměnit. Během servisu neaktivujte parkovací brzdu.'
-        : 'Normální provozní poloha pro jízdu i bezpečné zaparkování vozidla.';
+      epbDesc.textContent = !isConnected
+        ? 'Připojte vozidlo a spusťte Auto-Scan pro zpřístupnění servisních funkcí EPB.'
+        : st.epbOpen
+          ? 'Brzdové destičky lze bezpečně vyměnit. Během servisu neaktivujte parkovací brzdu.'
+          : 'Normální provozní poloha pro jízdu i bezpečné zaparkování vozidla.';
     }
     if (epbOpenBtn) {
-      epbOpenBtn.disabled = st.epbOpen;
+      epbOpenBtn.disabled = !isConnected || Boolean(st.epbOpen);
       epbOpenBtn.className = 'mac-btn mac-btn-secondary';
     }
     if (epbCloseBtn) {
-      epbCloseBtn.disabled = !st.epbOpen;
-      epbCloseBtn.className = 'mac-btn ' + (st.epbOpen ? 'mac-btn-primary' : 'mac-btn-secondary');
+      epbCloseBtn.disabled = !isConnected || !st.epbOpen;
+      epbCloseBtn.className = 'mac-btn ' + (isConnected && st.epbOpen ? 'mac-btn-primary' : 'mac-btn-secondary');
     }
 
     // 3. Battery coding
     const ahInput = rootEl.querySelector('#bat-ah-input');
     if (ahInput && document.activeElement !== ahInput) {
-      ahInput.value = String(st.batteryAh);
+      ahInput.value = String(st.batteryAh || '');
     }
+    const batSaveBtn = rootEl.querySelector('#bat-save-btn');
+    if (batSaveBtn) batSaveBtn.disabled = !isConnected;
     const brandSelect = rootEl.querySelector('#bat-brand-select');
     if (brandSelect && document.activeElement !== brandSelect) {
       brandSelect.value = st.batteryBrand;
@@ -656,9 +674,16 @@
 
     // 4. OBD-II summary
     const faults = getActiveOrEngineFaults();
+    const protoEl = rootEl.querySelector('#obd-proto-val');
+    if (protoEl) {
+      protoEl.textContent = isConnected && App.VEHICLE.protocol ? App.VEHICLE.protocol : '—';
+    }
     const faultsEl = rootEl.querySelector('#obd-faults-val');
     if (faultsEl) {
-      if (faults.length) {
+      if (!isConnected) {
+        faultsEl.textContent = '—';
+        faultsEl.className = 'svc-kv-val mono';
+      } else if (faults.length) {
         faultsEl.textContent = faults
           .map(function (f) {
             return f.code;
@@ -673,16 +698,20 @@
     const readiness = getEngineReadiness();
     const readyEl = rootEl.querySelector('#obd-readiness-val');
     if (readyEl) {
-      if (readiness.length) {
+      if (!isConnected) {
+        readyEl.textContent = '—';
+      } else if (readiness.length) {
         let passed = 0;
         for (let i = 0; i < readiness.length; i += 1) {
           if (isReadinessPass(readiness[i])) passed += 1;
         }
         readyEl.textContent = passed + ' z ' + readiness.length + ' vyhovuje';
       } else {
-        readyEl.textContent = 'Dostupné v 01 · Motor';
+        readyEl.textContent = 'Nedostupné';
       }
     }
+    const obdOpenBtn = rootEl.querySelector('#obd-open-btn');
+    if (obdOpenBtn) obdOpenBtn.disabled = !isConnected;
 
     syncServiceGliders(rootEl, forceImmediate);
   }
@@ -697,7 +726,7 @@
       '    </div>',
       '    <div class="svc-readout-box">',
       '      <span class="svc-readout-label">Aktuální stav do výměny oleje</span>',
-      '      <strong class="svc-readout-val" id="sri-readout">Zbývá 2 400 km / 42 dní</strong>',
+      '      <strong class="svc-readout-val" id="sri-readout">Nepřipojeno k vozidlu</strong>',
       '    </div>',
       '    <div class="svc-field">',
       '      <span class="svc-field-label">Nový servisní interval</span>',
@@ -739,7 +768,7 @@
       '    <div class="svc-form-row">',
       '      <label class="svc-field" for="bat-ah-input">',
       '        <span class="svc-field-label">Kapacita (Ah)</span>',
-      '        <input type="number" class="mac-input mono" id="bat-ah-input" min="40" max="120" step="1" value="68">',
+      '        <input type="number" class="mac-input mono" id="bat-ah-input" min="40" max="120" step="1" placeholder="např. 68">',
       '      </label>',
       '      <label class="svc-field" for="bat-brand-select">',
       '        <span class="svc-field-label">Výrobce</span>',
@@ -773,15 +802,15 @@
       '    <div class="mac-group svc-obd-group">',
       '      <div class="mac-row">',
       '        <span class="svc-kv-label">Protokol</span>',
-      '        <span class="svc-kv-val mono">ISO 15765-4 CAN</span>',
+      '        <span class="svc-kv-val mono" id="obd-proto-val">—</span>',
       '      </div>',
       '      <div class="mac-row">',
       '        <span class="svc-kv-label">Aktivní chyby</span>',
-      '        <span class="svc-kv-val mono is-bad" id="obd-faults-val">P0299, P0401</span>',
+      '        <span class="svc-kv-val mono" id="obd-faults-val">—</span>',
       '      </div>',
       '      <div class="mac-row">',
       '        <span class="svc-kv-label">Připravenost (Mode 01)</span>',
-      '        <span class="svc-kv-val" id="obd-readiness-val">4 z 6 vyhovuje</span>',
+      '        <span class="svc-kv-val" id="obd-readiness-val">—</span>',
       '      </div>',
       '      <div class="mac-row">',
       '        <span class="svc-kv-label">Komunikační režim</span>',
