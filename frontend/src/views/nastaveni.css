@@ -1,0 +1,372 @@
+/* ==========================================================================
+   Nastavení — Apple macOS System Settings grouped inset lists
+   All selectors scoped cleanly under #view-nastaveni
+   ========================================================================== */
+
+#view-nastaveni .settings-shell {
+  inline-size: 100%;
+  max-inline-size: 820px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-block: 4px 28px;
+  min-inline-size: 0;
+}
+
+#view-nastaveni .settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+#view-nastaveni .settings-section-title {
+  margin: 0;
+  padding-inline: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  color: var(--label-secondary);
+}
+
+#view-nastaveni .settings-group {
+  background: var(--surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+#view-nastaveni .settings-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 16px;
+  min-block-size: 54px;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+}
+
+#view-nastaveni .settings-row + .settings-row::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 16px;
+  block-size: 1px;
+  background: var(--separator);
+  pointer-events: none;
+}
+
+#view-nastaveni .settings-row-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+#view-nastaveni .settings-row-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-inline-size: 0;
+}
+
+#view-nastaveni .settings-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+#view-nastaveni .settings-label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.008em;
+  color: var(--label);
+}
+
+#view-nastaveni label.settings-label {
+  cursor: pointer;
+}
+
+#view-nastaveni .settings-desc {
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.42;
+  color: var(--label-secondary);
+}
+
+#view-nastaveni .settings-row-ctl {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* Segmented controls with persistent horizontal gliding .glider-thumb */
+#view-nastaveni .mac-seg {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+#view-nastaveni .mac-seg-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-inline-size: 40px;
+  padding: 5px 11px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+#view-nastaveni .mac-seg-btn::after {
+  content: attr(data-label);
+  content: attr(data-label) / '';
+  display: block;
+  block-size: 0;
+  line-height: 0;
+  font-weight: 600;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+#view-nastaveni .mac-seg-btn:hover:not(.active) {
+  color: var(--label);
+}
+
+#view-nastaveni .mac-seg-btn.active {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--label);
+  font-weight: 600;
+}
+
+/* Select dropdown sizing */
+#view-nastaveni .mac-select {
+  min-inline-size: 162px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Compact monospace WSC workshop code input */
+#view-nastaveni .settings-wsc-input {
+  inline-size: 112px;
+  text-align: center;
+  letter-spacing: 0.08em;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gemini API key controls */
+#view-nastaveni .settings-key-ctl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#view-nastaveni .settings-key-input {
+  inline-size: 204px;
+  font-size: 13px;
+}
+
+/* Recessed status readouts (plain text, zero circular dots) */
+#view-nastaveni .settings-conn-result {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm, 6px);
+  background: var(--fill-subtle);
+  border: 1px solid var(--separator);
+  color: var(--label-secondary);
+  font-size: 12.5px;
+  font-weight: 450;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 200ms var(--ease-apple),
+              border-color 200ms var(--ease-apple),
+              color 200ms var(--ease-apple);
+}
+
+#view-nastaveni .settings-conn-result.is-ok {
+  background: var(--green-wash);
+  border-color: var(--green-border);
+  color: var(--green-text);
+}
+
+#view-nastaveni .settings-conn-result.is-warn {
+  background: var(--orange-wash);
+  border-color: var(--orange-border);
+  color: var(--orange-text);
+}
+
+#view-nastaveni .settings-conn-result.is-error {
+  background: var(--red-wash);
+  border-color: var(--red-border);
+  color: var(--red-text);
+}
+
+/* Native macOS Pill Toggle Switch (38x22px) */
+#view-nastaveni .mac-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  inline-size: 38px;
+  block-size: 22px;
+  padding: 2px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill-track);
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background-color 200ms var(--ease-apple),
+              box-shadow 180ms var(--ease-apple);
+}
+
+#view-nastaveni .mac-switch:hover {
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.16);
+}
+
+#view-nastaveni .mac-switch[aria-checked="true"] {
+  background: var(--green, #34C759);
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+
+#view-nastaveni .mac-switch-knob {
+  display: block;
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  pointer-events: none;
+  transform: translateX(0);
+  transition: transform 220ms var(--ease-apple),
+              inline-size 160ms var(--ease-apple);
+}
+
+#view-nastaveni .mac-switch[aria-checked="true"] .mac-switch-knob {
+  transform: translateX(16px);
+}
+
+#view-nastaveni .mac-switch:active .mac-switch-knob {
+  inline-size: 21px;
+}
+
+#view-nastaveni .mac-switch[aria-checked="true"]:active .mac-switch-knob {
+  transform: translateX(13px);
+}
+
+#view-nastaveni .mac-switch:focus-visible {
+  outline: 2px solid var(--accent-btn);
+  outline-offset: 2px;
+}
+
+/* Calm footer row below settings groups */
+#view-nastaveni .settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 2px 16px 0;
+  min-inline-size: 0;
+}
+
+#view-nastaveni .settings-footer-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--label-secondary);
+}
+
+@media (max-width: 780px) {
+  #view-nastaveni .settings-row,
+  #view-nastaveni .settings-row-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  #view-nastaveni .settings-row-switch {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  #view-nastaveni .settings-row-ctl {
+    justify-content: flex-start;
+    inline-size: 100%;
+    flex-wrap: wrap;
+  }
+
+  #view-nastaveni .settings-row-switch .settings-row-ctl {
+    inline-size: auto;
+  }
+
+  #view-nastaveni .settings-key-ctl {
+    inline-size: 100%;
+  }
+
+  #view-nastaveni .settings-key-input {
+    flex: 1 1 180px;
+    inline-size: auto;
+  }
+
+  #view-nastaveni .settings-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 520px) {
+  #view-nastaveni .mac-seg {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  #view-nastaveni .mac-seg::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-nastaveni .mac-switch,
+  #view-nastaveni .mac-switch-knob,
+  #view-nastaveni .settings-conn-result {
+    transition: none;
+  }
+}

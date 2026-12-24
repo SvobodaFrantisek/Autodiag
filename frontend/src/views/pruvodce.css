@@ -1,0 +1,513 @@
+/* View: Servisní funkce (#view-pruvodce) + VCDS Controller Subtabs (#ctrl-sub-root)
+   Pure Apple Light styling. */
+
+/* ==========================================================================
+   Part 1: #ctrl-sub-root (15 · Připravenost, 03 · Akční členy, 04 · Zákl. nastavení, 10 · Přizpůsobení)
+   ========================================================================== */
+
+#ctrl-sub-root .ctrl-sub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-inline-size: 0;
+}
+
+#ctrl-sub-root .ctrl-sub-card {
+  padding: 20px;
+  min-inline-size: 0;
+}
+
+#ctrl-sub-root .ctrl-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+#ctrl-sub-root .ctrl-sub-empty {
+  padding: 28px 16px;
+}
+
+/* Tables (15 Readiness & 10 Adaptations) */
+#ctrl-sub-root .ctrl-table-wrap {
+  inline-size: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+#ctrl-sub-root .ctrl-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--label);
+}
+
+#ctrl-sub-root .ctrl-table thead th {
+  padding: 10px 14px;
+  text-align: start;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--label-secondary);
+  background: var(--fill-subtle);
+  border-bottom: 1px solid var(--separator);
+  white-space: nowrap;
+}
+
+#ctrl-sub-root .ctrl-table thead th.ctrl-th-num {
+  text-align: end;
+}
+
+#ctrl-sub-root .ctrl-table tbody td {
+  padding: 12px 14px;
+  border-top: 1px solid var(--separator);
+  vertical-align: middle;
+}
+
+#ctrl-sub-root .ctrl-table tbody tr:first-child td {
+  border-top: 0;
+}
+
+#ctrl-sub-root .ctrl-td-name {
+  font-weight: 500;
+  color: var(--label);
+}
+
+#ctrl-sub-root .ctrl-td-status {
+  white-space: nowrap;
+}
+
+#ctrl-sub-root .ctrl-td-note {
+  font-size: 13px;
+  color: var(--label-secondary);
+}
+
+#ctrl-sub-root .ctrl-td-ch {
+  font-size: 12.5px;
+  color: var(--label-secondary);
+  white-space: nowrap;
+}
+
+#ctrl-sub-root .ctrl-td-num {
+  text-align: end;
+  font-weight: 600;
+  color: var(--label);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#ctrl-sub-root .ctrl-td-unit {
+  font-size: 12.5px;
+  color: var(--label-secondary);
+  white-space: nowrap;
+}
+
+/* Action rows (03 Output Tests & 04 Basic Settings) */
+#ctrl-sub-root .ctrl-action-list {
+  display: flex;
+  flex-direction: column;
+}
+
+#ctrl-sub-root .ctrl-action-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  min-inline-size: 0;
+}
+
+#ctrl-sub-root .ctrl-action-row + .ctrl-action-row::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 16px;
+  block-size: 1px;
+  background: var(--separator);
+  pointer-events: none;
+}
+
+#ctrl-sub-root .ctrl-action-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+#ctrl-sub-root .ctrl-action-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 240px;
+  min-inline-size: 0;
+}
+
+#ctrl-sub-root .ctrl-action-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.38;
+  color: var(--label);
+}
+
+#ctrl-sub-root .ctrl-action-desc {
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: var(--label-secondary);
+}
+
+#ctrl-sub-root .ctrl-action-feedback {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+#ctrl-sub-root .ctrl-action-feedback.is-idle {
+  opacity: 0.72;
+}
+
+#ctrl-sub-root .ctrl-progress-track {
+  flex: 1 1 160px;
+  max-inline-size: 260px;
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--fill-track);
+}
+
+#ctrl-sub-root .ctrl-progress-fill {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 999px;
+  background: var(--accent-btn);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+#ctrl-sub-root .ctrl-progress-fill.is-done {
+  background: var(--green);
+}
+
+#ctrl-sub-root .ctrl-action-status {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--label-secondary);
+  white-space: nowrap;
+}
+
+#ctrl-sub-root .ctrl-action-status.is-ok {
+  color: var(--green-text);
+  font-weight: 600;
+}
+
+/* Inline confirmation bar for 04 Basic Settings */
+#ctrl-sub-root .ctrl-confirm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: var(--radius-ctl);
+  background: var(--orange-wash);
+  border: 1px solid var(--orange-border);
+}
+
+#ctrl-sub-root .ctrl-confirm-text {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--orange-text);
+}
+
+#ctrl-sub-root .ctrl-confirm-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Long Coding hex byte strip */
+#ctrl-sub-root .ctrl-coding-raw {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--accent-wash);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+#ctrl-sub-root .ctrl-coding-bytes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+#ctrl-sub-root .ctrl-byte-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius-ctl);
+  background: var(--fill-subtle);
+  border: 1px solid var(--border-card);
+  min-inline-size: 0;
+}
+
+#ctrl-sub-root .ctrl-byte-idx {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--label-secondary);
+}
+
+#ctrl-sub-root .ctrl-byte-hex {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+#ctrl-sub-root .ctrl-byte-desc {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--label-secondary);
+  overflow-wrap: break-word;
+}
+
+/* ==========================================================================
+   Part 2: #view-pruvodce — Servisní funkce (2x2 Apple Light Card Grid)
+   ========================================================================== */
+
+#view-pruvodce .svc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+
+#view-pruvodce .svc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  min-inline-size: 0;
+}
+
+#view-pruvodce .svc-card .mac-section-head {
+  margin-block-end: 0;
+}
+
+#view-pruvodce .svc-readout-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--radius-ctl);
+  background: var(--fill-subtle);
+  border: 1px solid var(--border-card);
+}
+
+#view-pruvodce .svc-readout-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--label-secondary);
+}
+
+#view-pruvodce .svc-readout-val {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
+}
+
+#view-pruvodce .svc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+#view-pruvodce .svc-field-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--label-secondary);
+}
+
+#view-pruvodce .svc-seg {
+  display: flex;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#view-pruvodce .svc-seg::-webkit-scrollbar {
+  display: none;
+}
+
+#view-pruvodce .svc-seg .mac-seg-btn {
+  flex: 1 1 auto;
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+
+/* Keep active button background transparent so persistent .glider-thumb shines through */
+#view-pruvodce .mac-seg-btn.active {
+  background: transparent;
+  box-shadow: none;
+  color: var(--label);
+  font-weight: 600;
+}
+
+/* EPB status panel */
+#view-pruvodce .svc-epb-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--radius-ctl);
+  background: var(--fill-subtle);
+  border: 1px solid var(--border-card);
+  transition:
+    background-color 0.22s var(--ease-apple),
+    border-color 0.22s var(--ease-apple);
+}
+
+#view-pruvodce .svc-epb-panel.is-open {
+  background: var(--orange-wash);
+  border-color: var(--orange-border);
+}
+
+#view-pruvodce .svc-epb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#view-pruvodce .svc-epb-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--label);
+}
+
+#view-pruvodce .svc-epb-panel.is-open .svc-epb-title {
+  color: var(--orange-text);
+}
+
+#view-pruvodce .svc-epb-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.48;
+  color: var(--label-secondary);
+}
+
+/* Battery form row */
+#view-pruvodce .svc-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+#view-pruvodce .svc-form-row .mac-input,
+#view-pruvodce .svc-form-row .mac-select {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+/* OBD-II key/value rows */
+#view-pruvodce .svc-obd-group {
+  box-shadow: none;
+  background: var(--fill-subtle);
+}
+
+#view-pruvodce .svc-obd-group .mac-row {
+  padding: 11px 14px;
+}
+
+#view-pruvodce .svc-kv-label {
+  font-size: 13px;
+  color: var(--label-secondary);
+}
+
+#view-pruvodce .svc-kv-val {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--label);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+#view-pruvodce .svc-kv-val.is-bad {
+  color: var(--red-text);
+}
+
+#view-pruvodce .svc-kv-val.is-ok {
+  color: var(--green-text);
+}
+
+/* Card footers */
+#view-pruvodce .svc-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-block-start: auto;
+  padding-block-start: 4px;
+}
+
+#view-pruvodce .svc-btn-row {
+  justify-content: flex-start;
+}
+
+#view-pruvodce .svc-feedback {
+  margin: 0;
+  margin-inline-end: auto;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--green-text);
+}
+
+#view-pruvodce .svc-feedback.is-error {
+  color: var(--red-text);
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+  #view-pruvodce .svc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  #view-pruvodce .svc-card,
+  #ctrl-sub-root .ctrl-sub-card {
+    padding: 16px;
+  }
+
+  #view-pruvodce .svc-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #ctrl-sub-root .ctrl-action-feedback {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-pruvodce .svc-epb-panel,
+  #ctrl-sub-root .ctrl-progress-fill {
+    transition: none;
+  }
+}

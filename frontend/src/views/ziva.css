@@ -1,0 +1,922 @@
+/* View: Otevřená řídicí jednotka (VCDS workflow in pure Apple Light UI) */
+
+#view-ziva {
+  --ziva-area-top-opacity: 0.18;
+  --ziva-band-opacity: 0.65;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-inline-size: 0;
+}
+
+/* ==========================================================================
+   Controller Identification Card
+   ========================================================================== */
+
+#view-ziva .ziva-ctrl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-ctrl-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-ctrl-ident {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-ctrl-title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--label);
+}
+
+#view-ziva .ziva-ctrl-component {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--label-secondary);
+}
+
+#view-ziva .ziva-ctrl-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+
+#view-ziva .ziva-ctrl-meta {
+  margin: 0;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--separator);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(120px, max-content)) minmax(200px, 1fr);
+  gap: 10px 24px;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-ctrl-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-ctrl-meta dt {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--label-secondary);
+}
+
+#view-ziva .ziva-ctrl-meta dd {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--label);
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   Persistent VCDS Numbered Function Bar (.mac-seg + gliding .glider-thumb)
+   ========================================================================== */
+
+#view-ziva .ziva-func-bar-wrap {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+#view-ziva .ziva-func-nav {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 3px;
+  border-radius: 10px;
+}
+
+#view-ziva .ziva-func-nav::-webkit-scrollbar {
+  display: none;
+}
+
+#view-ziva .ziva-func-nav > .glider-thumb {
+  border-radius: 7px;
+}
+
+#view-ziva .mac-seg-btn {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  box-shadow: none;
+  color: var(--label-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 6px 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#view-ziva .mac-seg-btn:hover:not(.active) {
+  color: var(--label);
+}
+
+#view-ziva .mac-seg-btn.active,
+#view-ziva .mac-seg-btn.active:hover {
+  background: transparent;
+  box-shadow: none;
+  color: var(--label);
+  font-weight: 600;
+}
+
+#view-ziva .ziva-sub-root {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-inline-size: 0;
+}
+
+/* Shared button icon */
+#view-ziva .ziva-btn-icon {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: 0 0 auto;
+  display: block;
+}
+
+/* ==========================================================================
+   Uniform Selection Rings on .glider-list > .list-glider (zero side-tab)
+   ========================================================================== */
+
+#view-ziva .glider-list > .list-glider {
+  border-radius: 10px;
+  transition:
+    transform 240ms var(--ease-spring-soft),
+    height 240ms var(--ease-spring-soft),
+    opacity 160ms ease,
+    background-color 200ms var(--ease-apple),
+    box-shadow 200ms var(--ease-apple);
+}
+
+#view-ziva .glider-list > .list-glider.is-anomaly {
+  background: var(--red-wash);
+  box-shadow: inset 0 0 0 1.5px rgba(215, 0, 21, 0.45), 0 1px 2px rgba(215, 0, 21, 0.08);
+}
+
+/* ==========================================================================
+   Sub-tab 02 · Paměť závad (Master-Detail)
+   ========================================================================== */
+
+#view-ziva .ziva-fault-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
+  gap: 16px;
+  align-items: start;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-fault-list-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-fault-toolbar {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-fault-filter {
+  inline-size: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#view-ziva .ziva-fault-list {
+  min-inline-size: 0;
+}
+
+#view-ziva .ctrl-fault-row {
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  inline-size: 100%;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--fill-subtle);
+  color: var(--label);
+  text-align: start;
+  cursor: pointer;
+  min-inline-size: 0;
+  transition:
+    background-color 160ms var(--ease-apple),
+    border-color 160ms var(--ease-apple),
+    transform 110ms var(--ease-apple);
+}
+
+#view-ziva .ctrl-fault-row:hover:not(.is-selected) {
+  background: var(--fill-hover);
+}
+
+#view-ziva .ctrl-fault-row:active {
+  transform: scale(0.985);
+}
+
+#view-ziva .ctrl-fault-row.is-selected,
+#view-ziva .ctrl-fault-row.is-selected:hover {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+#view-ziva .ctrl-fault-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#view-ziva .ctrl-fault-code {
+  font-family: var(--font-mono);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--label);
+}
+
+#view-ziva .ctrl-fault-row.is-selected .ctrl-fault-code {
+  color: var(--accent-text);
+}
+
+#view-ziva .ctrl-fault-title {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--label);
+}
+
+#view-ziva .ctrl-fault-meta {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+#view-ziva .ziva-fault-empty {
+  padding: 20px 14px;
+}
+
+#view-ziva .ziva-fault-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-block-start: 4px;
+}
+
+#view-ziva .ziva-fault-right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-fault-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-fault-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#view-ziva .ziva-fault-detail-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-fault-detail-code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-text);
+  letter-spacing: 0.01em;
+}
+
+#view-ziva .ziva-fault-detail-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--label);
+}
+
+#view-ziva .ziva-fault-meta {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-ctl);
+  background: var(--fill-subtle);
+  border: 1px solid var(--separator);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+
+#view-ziva .ziva-fault-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-fault-meta dt {
+  font-size: 12px;
+  color: var(--label-secondary);
+}
+
+#view-ziva .ziva-fault-meta dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--label);
+}
+
+#view-ziva .ziva-subhead {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--label);
+}
+
+#view-ziva .ziva-ff-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#view-ziva .ziva-ff-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: var(--radius-ctl);
+  background: var(--fill-subtle);
+  border: 1px solid var(--separator);
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-ff-label {
+  font-size: 12px;
+  color: var(--label-secondary);
+}
+
+#view-ziva .ziva-ff-val {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#view-ziva .ziva-desc-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--label);
+}
+
+#view-ziva .ziva-causes-list {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--label-secondary);
+}
+
+#view-ziva .ziva-detail-empty {
+  padding: 32px 18px;
+}
+
+#view-ziva .ziva-empty-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 6px;
+}
+
+/* Compact synced 3-step Doporučený postup for 01 · Motor */
+#view-ziva .ziva-guide-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-guide-card .mac-section-head {
+  margin-block-end: 0;
+}
+
+#view-ziva .ziva-guide-summary {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-ctl);
+  background: var(--fill-subtle);
+  border: 1px solid var(--separator);
+  font-size: 13px;
+  line-height: 1.48;
+  color: var(--label);
+}
+
+#view-ziva .ziva-guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#view-ziva .ziva-guide-step {
+  appearance: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  inline-size: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--separator);
+  border-radius: var(--radius-ctl);
+  background: var(--surface);
+  color: var(--label);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease-apple),
+    border-color 150ms var(--ease-apple);
+}
+
+#view-ziva .ziva-guide-step:hover {
+  background: var(--fill-subtle);
+}
+
+#view-ziva .ziva-guide-step.is-checked {
+  background: var(--green-wash);
+  border-color: var(--green-border);
+}
+
+#view-ziva .ziva-guide-check {
+  flex: 0 0 20px;
+  inline-size: 20px;
+  block-size: 20px;
+  margin-block-start: 1px;
+  border-radius: 6px;
+  border: 1.5px solid #86868B;
+  background: var(--surface);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 160ms var(--ease-apple),
+    border-color 160ms var(--ease-apple);
+}
+
+#view-ziva .ziva-guide-check .check-svg path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 220ms var(--ease-apple);
+}
+
+#view-ziva .ziva-guide-step.is-checked .ziva-guide-check {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+#view-ziva .ziva-guide-step.is-checked .ziva-guide-check .check-svg path {
+  stroke-dashoffset: 0;
+}
+
+#view-ziva .ziva-guide-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-guide-title {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--label);
+}
+
+#view-ziva .ziva-guide-tool {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--label-secondary);
+}
+
+/* ==========================================================================
+   Sub-tab 08 · Měřené hodnoty (Live Monitor for 01 · Motor)
+   ========================================================================== */
+
+#view-ziva .ziva-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-interval {
+  font-size: 13px;
+  color: var(--label-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#view-ziva .ziva-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1.36fr);
+  gap: 16px;
+  align-items: start;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-card-list,
+#view-ziva .ziva-card-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-card-chart {
+  gap: 16px;
+}
+
+#view-ziva .gauge-list {
+  min-inline-size: 0;
+}
+
+#view-ziva .gauge-row {
+  position: relative;
+  z-index: 1;
+  inline-size: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+#view-ziva .gauge-row.anomaly:not(.selected) {
+  background: var(--red-wash);
+  border-color: var(--red-border);
+}
+
+#view-ziva .gauge-row.anomaly:not(.selected):hover {
+  border-color: var(--red);
+}
+
+#view-ziva .gauge-row.selected,
+#view-ziva .gauge-row.selected:hover,
+#view-ziva .gauge-row.anomaly.selected,
+#view-ziva .gauge-row.anomaly.selected:hover {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Chart card header */
+#view-ziva .ziva-chart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-chart-title {
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-current-readout {
+  font-family: var(--font-mono);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+#view-ziva .ziva-current-readout.is-anomaly {
+  color: var(--red-text);
+}
+
+/* Inline SVG chart stage */
+#view-ziva .ziva-chart-wrap {
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding-block: 2px 0;
+}
+
+#view-ziva .ziva-chart-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+#view-ziva .ziva-grid-line {
+  stroke: var(--separator);
+  stroke-width: 1;
+}
+
+#view-ziva .ziva-norm-band {
+  fill: var(--green-wash);
+  opacity: var(--ziva-band-opacity);
+}
+
+#view-ziva .ziva-norm-edge {
+  stroke: var(--green-border);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+#view-ziva .ziva-target-line {
+  stroke: var(--label-secondary);
+  stroke-width: 1.35;
+  stroke-dasharray: 5 5;
+  opacity: 0.72;
+}
+
+#view-ziva .ziva-area-top {
+  stop-opacity: var(--ziva-area-top-opacity);
+}
+
+#view-ziva .ziva-area-bottom {
+  stop-opacity: 0.01;
+}
+
+#view-ziva .ziva-area-path.is-anomaly,
+#view-ziva .ziva-series-line.is-anomaly {
+  --ziva-series-color: var(--red);
+}
+
+#view-ziva .ziva-area-path.is-nominal,
+#view-ziva .ziva-series-line.is-nominal {
+  --ziva-series-color: var(--green);
+}
+
+#view-ziva .ziva-series-line {
+  fill: none;
+  stroke: var(--ziva-series-color);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#view-ziva .ziva-end-marker {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+#view-ziva .ziva-end-marker.is-anomaly {
+  fill: var(--red);
+}
+
+#view-ziva .ziva-end-marker.is-nominal {
+  fill: var(--green);
+}
+
+#view-ziva .ziva-axis-label,
+#view-ziva .ziva-target-label {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  fill: var(--label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Legend row below chart */
+#view-ziva .ziva-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--separator);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--label-secondary);
+}
+
+#view-ziva .ziva-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-swatch-line {
+  inline-size: 16px;
+  block-size: 2.5px;
+  border-radius: 2px;
+  background: var(--green);
+  flex: 0 0 auto;
+}
+
+#view-ziva .ziva-swatch-line.is-anomaly {
+  background: var(--red);
+}
+
+#view-ziva .ziva-swatch-dash {
+  inline-size: 16px;
+  block-size: 0;
+  border-block-start: 2px dashed var(--label-secondary);
+  opacity: 0.78;
+  flex: 0 0 auto;
+}
+
+#view-ziva .ziva-swatch-band {
+  inline-size: 16px;
+  block-size: 10px;
+  border-radius: 3px;
+  background: var(--green-wash);
+  border: 1px solid var(--green-border);
+  flex: 0 0 auto;
+}
+
+/* 3 inset Apple summary tiles */
+#view-ziva .ziva-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 14px;
+  border-radius: var(--radius-ctl);
+  background: var(--fill-subtle);
+  border: 1px solid var(--separator);
+  min-inline-size: 0;
+}
+
+#view-ziva .ziva-stat-current.is-anomaly {
+  background: var(--red-wash);
+  border-color: var(--red-border);
+}
+
+#view-ziva .ziva-stat-label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--label-secondary);
+}
+
+#view-ziva .ziva-stat-value {
+  font-family: var(--font-mono);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#view-ziva .ziva-stat-current.is-anomaly .ziva-stat-value {
+  color: var(--red-text);
+}
+
+/* Static channels table for non-01 modules */
+#view-ziva .ziva-table-wrap {
+  inline-size: 100%;
+  overflow-x: auto;
+}
+
+#view-ziva .ziva-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+#view-ziva .ziva-table th,
+#view-ziva .ziva-table td {
+  padding: 10px 12px;
+  text-align: start;
+  border-block-end: 1px solid var(--separator);
+}
+
+#view-ziva .ziva-table th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--label-secondary);
+  white-space: nowrap;
+}
+
+#view-ziva .ziva-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+#view-ziva .ziva-table-val {
+  font-weight: 600;
+  color: var(--label);
+  white-space: nowrap;
+}
+
+#view-ziva .ziva-table-norm {
+  color: var(--label-secondary);
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+
+@media (max-width: 1180px) {
+  #view-ziva .ziva-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1040px) {
+  #view-ziva .ziva-ctrl-meta {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #view-ziva .ziva-fault-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  #view-ziva .ziva-ctrl-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #view-ziva .ziva-ff-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #view-ziva .ziva-fault-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  #view-ziva .ziva-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #view-ziva .ziva-current-readout {
+    font-size: 17px;
+  }
+}

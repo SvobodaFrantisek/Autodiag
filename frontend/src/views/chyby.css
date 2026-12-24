@@ -1,0 +1,348 @@
+/* View: Výběr jednotky (Select Control Module) — Pure Apple Light */
+
+#view-chyby .sel-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-inline-size: 0;
+}
+
+/* Top control card */
+#view-chyby .sel-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+#view-chyby .sel-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  min-inline-size: 0;
+}
+
+#view-chyby .sel-cat-wrap {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+#view-chyby .sel-seg {
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#view-chyby .sel-seg::-webkit-scrollbar {
+  display: none;
+}
+
+#view-chyby .sel-seg .mac-seg-btn {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  padding: 5px 12px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--label-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+#view-chyby .sel-seg .mac-seg-btn:hover:not(.active) {
+  color: var(--label);
+}
+
+#view-chyby .sel-seg .mac-seg-btn.active {
+  background: transparent;
+  box-shadow: none;
+  color: var(--label);
+  font-weight: 600;
+}
+
+/* Direct address entry form */
+#view-chyby .sel-direct-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+#view-chyby .sel-direct-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--label-secondary);
+  white-space: nowrap;
+}
+
+#view-chyby .sel-direct-input {
+  inline-size: 62px;
+  min-block-size: 32px;
+  padding: 4px 10px;
+  text-align: center;
+  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+#view-chyby .sel-direct-input[aria-invalid="true"] {
+  border-color: var(--red);
+  background: var(--red-wash);
+}
+
+#view-chyby .sel-direct-msg {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--fill-subtle);
+  color: var(--label-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+#view-chyby .sel-direct-msg.is-error {
+  background: var(--red-wash);
+  border: 1px solid var(--red-border);
+  color: var(--red-text);
+}
+
+/* Subtle section summary row */
+#view-chyby .sel-meta-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-inline: 2px;
+}
+
+#view-chyby .sel-meta-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
+}
+
+#view-chyby .sel-meta-hint {
+  font-size: 12px;
+  color: var(--label-secondary);
+}
+
+/* Responsive 3-column module grid */
+#view-chyby .sel-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  min-inline-size: 0;
+}
+
+#view-chyby .sel-empty {
+  grid-column: 1 / -1;
+  min-block-size: 180px;
+}
+
+/* Control module card */
+#view-chyby .mod-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 14px;
+  inline-size: 100%;
+  min-block-size: 144px;
+  padding: 16px 18px 14px;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--label);
+  font: inherit;
+  text-align: start;
+  box-shadow: var(--shadow-card);
+  min-inline-size: 0;
+  transition:
+    border-color 160ms var(--ease-apple, ease),
+    box-shadow 160ms var(--ease-apple, ease),
+    background-color 160ms var(--ease-apple, ease),
+    transform 120ms var(--ease-apple, ease);
+}
+
+#view-chyby .mod-card.is-installed {
+  cursor: pointer;
+}
+
+#view-chyby .mod-card.is-installed:hover {
+  border-color: rgba(0, 113, 227, 0.36);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 113, 227, 0.12);
+  transform: translateY(-1px);
+}
+
+#view-chyby .mod-card.is-installed:active {
+  transform: scale(0.99);
+}
+
+#view-chyby .mod-card.is-installed:focus-visible {
+  outline: 2px solid var(--accent-btn);
+  outline-offset: 2px;
+}
+
+#view-chyby .mod-card.is-active {
+  border-color: rgba(0, 113, 227, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(0, 113, 227, 0.16), var(--shadow-card);
+}
+
+#view-chyby .mod-card.has-faults {
+  border-color: var(--red-border);
+}
+
+#view-chyby .mod-card.has-faults:hover {
+  border-color: var(--red);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+#view-chyby .mod-card.is-uninstalled {
+  background: var(--fill-subtle);
+  border-style: dashed;
+  border-color: var(--separator);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+#view-chyby .mod-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+#view-chyby .mod-addr {
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
+}
+
+#view-chyby .mod-card.is-active .mod-addr {
+  color: var(--accent-text);
+}
+
+#view-chyby .mod-card.has-faults .mod-addr {
+  color: var(--red-text);
+}
+
+#view-chyby .mod-card.is-uninstalled .mod-addr {
+  color: var(--label-secondary);
+}
+
+#view-chyby .mod-badge-muted {
+  background: var(--fill-hover);
+  border-color: var(--separator);
+  color: var(--label-secondary);
+}
+
+#view-chyby .mod-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+#view-chyby .mod-name {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--label);
+  overflow-wrap: anywhere;
+}
+
+#view-chyby .mod-card.is-uninstalled .mod-name {
+  color: var(--label-secondary);
+}
+
+#view-chyby .mod-sw {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--label-secondary);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+#view-chyby .mod-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--separator);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+#view-chyby .mod-proto {
+  color: var(--label-secondary);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+#view-chyby .mod-open-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--accent-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#view-chyby .mod-open-hint.is-muted {
+  color: var(--label-secondary);
+  font-weight: 500;
+}
+
+#view-chyby .mod-chevron {
+  display: block;
+  inline-size: 14px;
+  block-size: 14px;
+  transition: transform 140ms var(--ease-apple, ease);
+}
+
+#view-chyby .mod-card.is-installed:hover .mod-chevron {
+  transform: translateX(2px);
+}
+
+/* Responsive breakpoints */
+@media (max-width: 1019px) {
+  #view-chyby .sel-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  #view-chyby .sel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #view-chyby .sel-controls {
+    padding: 12px;
+  }
+
+  #view-chyby .sel-direct-form {
+    inline-size: 100%;
+    justify-content: flex-start;
+  }
+}

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Autodiag — Diagnostika vozidla</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231D1D1F'/%3E%3Cpath transform='translate(14 14) scale(1.5)' fill='none' stroke='%23FFFFFF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&subset=latin-ext&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="mac-toolbar" id="toolbar">
+      <div class="toolbar-inner">
+        <button type="button" class="brand" id="brand-btn" aria-label="Autodiag — návrat na Auto-Scan">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+            </svg>
+          </span>
+          <span class="brand-name">Autodiag</span>
+        </button>
+
+        <nav class="nav-segmented" id="main-nav" aria-label="Hlavní navigace">
+          <span class="glider-thumb" id="nav-glider" aria-hidden="true"></span>
+          <button type="button" class="seg-btn" data-view="prehled" aria-current="page">Auto-Scan</button>
+          <button type="button" class="seg-btn" data-view="chyby">Výběr jednotky</button>
+          <button type="button" class="seg-btn" data-view="ziva" id="nav-unit">01 · Motor (2)</button>
+          <button type="button" class="seg-btn" data-view="pruvodce">Servisní funkce</button>
+          <button type="button" class="seg-btn" data-view="historie">Protokoly</button>
+          <button type="button" class="seg-btn" data-view="chat">Chat</button>
+          <button type="button" class="seg-btn" data-view="nastaveni">Nastavení</button>
+        </nav>
+
+        <div class="toolbar-actions">
+          <button type="button" class="mac-btn mac-btn-secondary" id="export-btn">
+            <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 11.2V3.2"/>
+              <path d="m6.2 6 2.8-2.8L11.8 6"/>
+              <path d="M4.2 8.8H3.6a1.4 1.4 0 0 0-1.4 1.4v3.6a1.4 1.4 0 0 0 1.4 1.4h10.8a1.4 1.4 0 0 0 1.4-1.4v-3.6a1.4 1.4 0 0 0-1.4-1.4h-.6"/>
+            </svg>
+            <span>Uložit protokol</span>
+          </button>
+
+          <button type="button" class="mac-btn mac-btn-primary" id="rescan-btn">
+            <svg class="icon-spin" viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 9a5.5 5.5 0 1 1-1.6-3.9L14.5 6.8"/>
+              <path d="M14.5 3.4v3.4h-3.4"/>
+            </svg>
+            <span>Spustit Auto-Scan</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="scan-line" aria-hidden="true"></div>
+    </header>
+
+    <div class="main-container">
+      <div class="vehicle-bar">
+        <h1 class="vehicle-name" id="vehicle-title">Škoda Octavia III (5E) · 2.0 TDI (110 kW)</h1>
+        <p class="vehicle-meta" id="vehicle-meta">2017 · VIN TMBJJ7NE4H0148293 · COM3 · Autocom CDP+</p>
+      </div>
+
+      <main class="view-stage" id="view-stage">
+        <section class="view active" id="view-prehled" data-view="prehled" aria-label="Auto-Scan"></section>
+        <section class="view" id="view-chyby" data-view="chyby" aria-label="Výběr jednotky" hidden></section>
+        <section class="view" id="view-ziva" data-view="ziva" aria-label="Jednotka" hidden></section>
+        <section class="view" id="view-pruvodce" data-view="pruvodce" aria-label="Servisní funkce" hidden></section>
+        <section class="view" id="view-historie" data-view="historie" aria-label="Protokoly" hidden></section>
+        <section class="view" id="view-chat" data-view="chat" aria-label="Chat" hidden></section>
+        <section class="view" id="view-nastaveni" data-view="nastaveni" aria-label="Nastavení" hidden></section>
+      </main>
+    </div>
+  </div>
+
+  <dialog class="mac-sheet" id="export-dialog" aria-labelledby="export-dialog-title">
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <div>
+          <h2 class="sheet-title" id="export-dialog-title">Uložit diagnostický protokol</h2>
+          <p class="mac-note" id="export-meta"></p>
+        </div>
+        <button type="button" class="sheet-close" data-close="export-dialog" aria-label="Zavřít dialog">×</button>
+      </div>
+      <pre class="export-preview mono" id="export-preview" tabindex="0"></pre>
+      <div class="sheet-actions">
+        <button type="button" class="mac-btn mac-btn-secondary" data-close="export-dialog">Zavřít</button>
+        <button type="button" class="mac-btn mac-btn-secondary" id="export-copy-btn">Zkopírovat</button>
+        <button type="button" class="mac-btn mac-btn-primary" id="export-download-btn">Uložit soubor</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="mac-sheet" id="clear-dialog" aria-labelledby="clear-dialog-title">
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="clear-dialog-title">Vymazat paměť závad?</h2>
+        <button type="button" class="sheet-close" data-close="clear-dialog" aria-label="Zavřít dialog">×</button>
+      </div>
+      <div id="clear-dialog-body"></div>
+      <div class="sheet-actions">
+        <button type="button" class="mac-btn mac-btn-secondary" data-close="clear-dialog">Zrušit</button>
+        <button type="button" class="mac-btn mac-btn-danger" id="confirm-clear-btn">Vymazat závady</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="mac-sheet action-confirm-sheet" id="action-confirm-dialog" aria-labelledby="action-confirm-title">
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <div>
+          <h2 class="sheet-title" id="action-confirm-title">Potvrdit akci ve vozidle</h2>
+          <p class="mac-note" id="action-confirm-module"></p>
+        </div>
+        <button type="button" class="sheet-close" id="action-confirm-close" aria-label="Zavřít potvrzení">×</button>
+      </div>
+      <div id="action-confirm-body" class="action-confirm-body"></div>
+      <label class="action-confirm-ack" for="action-confirm-ack">
+        <input type="checkbox" id="action-confirm-ack">
+        <span>Rozumím možným rizikům a podmínky před spuštěním jsou splněny.</span>
+      </label>
+      <div class="sheet-actions">
+        <button type="button" class="mac-btn mac-btn-secondary" id="action-confirm-cancel">Zrušit</button>
+        <button type="button" class="mac-btn mac-btn-danger" id="action-confirm-approve" disabled>Potvrdit a provést akci</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="mac-toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
